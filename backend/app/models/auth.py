@@ -9,6 +9,7 @@ class RequestOtpRequest(BaseModel):
 
     identifier: str = Field(..., min_length=4, max_length=150)
     channel: Literal["phone", "email"]
+    auth_intent: Literal["signin", "signup"] = "signin"
 
 
 class RequestOtpResponse(BaseModel):
@@ -26,6 +27,8 @@ class VerifyOtpRequest(BaseModel):
     otp: str = Field(..., min_length=4, max_length=10)
     otp_session_id: str
     display_name: str | None = Field(default=None, max_length=120)
+    avatar_base64: str | None = Field(default=None, max_length=3_000_000)
+    auth_intent: Literal["signin", "signup"] = "signin"
 
 
 class GoogleLoginRequest(BaseModel):
@@ -34,6 +37,8 @@ class GoogleLoginRequest(BaseModel):
     id_token: str = Field(..., min_length=8)
     email: str | None = Field(default=None, max_length=150)
     display_name: str | None = Field(default=None, max_length=120)
+    avatar_base64: str | None = Field(default=None, max_length=3_000_000)
+    auth_intent: Literal["signin", "signup"] = "signin"
 
 
 class LogoutRequest(BaseModel):
@@ -46,6 +51,7 @@ class AuthUserResponse(BaseModel):
     email: str | None = None
     phone: str | None = None
     display_name: str | None = None
+    avatar_data_uri: str | None = None
     auth_provider: str
     created_at: datetime | None = None
     updated_at: datetime | None = None
@@ -55,4 +61,3 @@ class AuthTokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
     user: AuthUserResponse
-

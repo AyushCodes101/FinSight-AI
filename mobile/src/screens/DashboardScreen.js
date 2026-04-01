@@ -1,6 +1,7 @@
 import React, { useCallback, useMemo, useState } from "react";
 import {
   Alert,
+  Image,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -209,10 +210,23 @@ export default function DashboardScreen({ navigation }) {
             />
           }
         >
-          <Text style={styles.pageTitle}>FinSight AI</Text>
-          <Text style={styles.pageSubtitle}>
-            Welcome {user?.display_name || "back"}, here is your financial control center.
-          </Text>
+          <View style={styles.pageHeader}>
+            <View style={styles.avatarWrap}>
+              {user?.avatar_data_uri ? (
+                <Image source={{ uri: user.avatar_data_uri }} style={styles.avatarImage} />
+              ) : (
+                <Text style={styles.avatarFallback}>
+                  {(user?.display_name?.trim()?.[0] || "F").toUpperCase()}
+                </Text>
+              )}
+            </View>
+            <View style={styles.pageHeaderText}>
+              <Text style={styles.pageTitle}>FinSight AI</Text>
+              <Text style={styles.pageSubtitle}>
+                Welcome {user?.display_name || "back"}, here is your financial control center.
+              </Text>
+            </View>
+          </View>
 
           <SpendPlannerCard
             monthlyBudget={Number(insights?.overspending?.monthly_budget || 0)}
@@ -364,16 +378,44 @@ const styles = StyleSheet.create({
     padding: 18,
     paddingBottom: 28,
   },
+  pageHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    marginBottom: 14,
+  },
+  avatarWrap: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    borderWidth: 1,
+    borderColor: BORDER_COLOR,
+    overflow: "hidden",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: CARD_BACKGROUND,
+  },
+  avatarImage: {
+    width: "100%",
+    height: "100%",
+  },
+  avatarFallback: {
+    color: TEXT_PRIMARY,
+    fontWeight: "800",
+    fontSize: 18,
+  },
+  pageHeaderText: {
+    flex: 1,
+  },
   pageTitle: {
     color: TEXT_PRIMARY,
-    fontSize: 30,
+    fontSize: 28,
     fontWeight: "800",
     letterSpacing: 0.2,
   },
   pageSubtitle: {
     color: TEXT_SECONDARY,
-    marginTop: 6,
-    marginBottom: 16,
+    marginTop: 4,
     lineHeight: 20,
   },
   actionRow: {

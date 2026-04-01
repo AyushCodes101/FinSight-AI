@@ -1,108 +1,152 @@
 import { AntDesign, Ionicons } from "@expo/vector-icons";
-import React, { useMemo, useState } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import React, { useEffect, useMemo, useState } from "react";
+import {
+  Image,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 
 import AnimatedScreen from "../components/AnimatedScreen";
-import AuthField from "../components/auth/AuthField";
-import AuthHero from "../components/auth/AuthHero";
-import SocialAuthButton from "../components/auth/SocialAuthButton";
 import ScreenContainer from "../components/ScreenContainer";
 import { useAuth } from "../context/AuthContext";
 import {
   ACCENT,
-  ACCENT_SOFT,
+  ACCENT_STRONG,
+  APP_NAME,
   BORDER_COLOR,
   CARD_BACKGROUND,
   CARD_BACKGROUND_SOFT,
   TEXT_ON_ACCENT,
   TEXT_PRIMARY,
   TEXT_SECONDARY,
+  WARNING,
 } from "../utils/constants";
 
-const CHANNELS = [
-  { key: "phone", label: "Phone OTP" },
-  { key: "email", label: "Email OTP" },
-  { key: "google", label: "Google Login" },
-];
+const APP_LOGO = require("../../assets/images/icon.png");
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const PHONE_REGEX = /^\+?[0-9]{8,15}$/;
 
-export default function LoginScreen() {
-  const {
-    authLoading,
-    otpSession,
-    startOtpLogin,
-    completeOtpLogin,
-    continueWithGoogle,
-    clearOtpSession,
-  } = useAuth();
+const isNotRegisteredMessage = (message = "") =>
+  String(message).toLowerCase().includes("not registered");
 
-  const [channel, setChannel] = useState("phone");
+const normalizeIdentifier = (value = "") => value.trim();
+
+const detectChannel = (value = "") => {
+  const normalized = normalizeIdentifier(value);
+  if (EMAIL_REGEX.test(normalized.toLowerCase())) {
+    return "email";
+  }
+  if (PHONE_REGEX.test(normalized)) {
+    return "phone";
+  }
+  return "";
+};
+
+export default function LoginScreen({ navigation }) {
+  const { authLoading, otpSession, startOtpLogin, completeOtpLogin, continueWithGoogle } =
+    useAuth();
+
   const [identifier, setIdentifier] = useState("");
-  const [displayName, setDisplayName] = useState("");
   const [otpInput, setOtpInput] = useState("");
-  const [googleEmail, setGoogleEmail] = useState("");
   const [error, setError] = useState("");
+  const [otpError, setOtpError] = useState("");
+  const [otpModalVisible, setOtpModalVisible] = useState(false);
+  const [warningVisible, setWarningVisible] = useState(false);
+  const [warningMessage, setWarningMessage] = useState("");
 
   const devOtpPreview = useMemo(() => otpSession?.devOtp || "", [otpSession]);
-  const hasActiveOtpSession =
-    otpSession &&
-    otpSession.channel === channel &&
-    otpSession.identifier.toLowerCase() === identifier.trim().toLowerCase();
+  const activeChannel = useMemo(() => detectChannel(identifier), [identifier]);
 
-  const handleRequestOtp = async () => {
+  useEffect(() => {
+    if (!warningVisible) {
+      return undefined;
+    }
+    const timer = setTimeout(() => {
+      setWarningVisible(false);
+    }, 2400);
+    return () => clearTimeout(timer);
+  }, [warningVisible]);
+
+  const showWarningSplash = (message) => {
+    setWarningMessage(message || "Identifier is not registered.");
+    setWarningVisible(true);
+  };
+
+  const handleGenerateOtp = async () => {
     setError("");
-    if (!identifier.trim()) {
-      setError(channel === "phone" ? "Phone number is required." : "Email is required.");
+    setOtpError("");
+    const normalized = normalizeIdentifier(identifier);
+    const channel = detectChannel(normalized);
+    if (!channel) {
+      setError("Enter a valid phone number or email.");
       return;
     }
 
     try {
-      const response = await startOtpLogin({
-        identifier: identifier.trim(),
+      await startOtpLogin({
+        identifier: channel === "email" ? normalized.toLowerCase() : normalized,
         channel,
+        authIntent: "signin",
       });
-      Alert.alert(
-        "OTP Sent",
-        response.dev_otp
-          ? `Development OTP: ${response.dev_otp}`
-          : "OTP sent successfully. Enter the code to continue."
-      );
+      setOtpInput("");
+      setOtpModalVisible(true);
     } catch (requestError) {
-      setError(requestError.message || "Unable to request OTP.");
+      const message = requestError.message || "Unable to generate OTP.";
+      if (isNotRegisteredMessage(message)) {
+        showWarningSplash(message);
+      } else {
+        setError(message);
+      }
     }
   };
 
   const handleVerifyOtp = async () => {
-    setError("");
+    setOtpError("");
     if (!otpInput.trim()) {
-      setError("Enter OTP to continue.");
+      setOtpError("Please enter OTP to continue.");
       return;
     }
-
     try {
-      await completeOtpLogin({
-        otp: otpInput.trim(),
-        displayName: displayName.trim() || undefined,
-      });
+      await completeOtpLogin({ otp: otpInput.trim() });
+      setOtpModalVisible(false);
+      setOtpInput("");
     } catch (verifyError) {
-      setError(verifyError.message || "OTP verification failed.");
+      const message = verifyError.message || "OTP verification failed.";
+      if (isNotRegisteredMessage(message)) {
+        setOtpModalVisible(false);
+        showWarningSplash(message);
+      } else {
+        setOtpError(message);
+      }
     }
   };
 
   const handleGoogleLogin = async () => {
     setError("");
-    if (!googleEmail.trim()) {
-      setError("Email required for Google login.");
+    const normalized = normalizeIdentifier(identifier).toLowerCase();
+    if (!EMAIL_REGEX.test(normalized)) {
+      setError("Enter your registered email to continue with Google.");
       return;
     }
 
     try {
       await continueWithGoogle({
-        idToken: `google_mock:${googleEmail.trim().toLowerCase()}`,
-        email: googleEmail.trim().toLowerCase(),
-        displayName: displayName.trim() || undefined,
+        idToken: `google_mock:${normalized}`,
+        email: normalized,
+        authIntent: "signin",
       });
     } catch (googleError) {
-      setError(googleError.message || "Google login failed.");
+      const message = googleError.message || "Google login failed.";
+      if (isNotRegisteredMessage(message)) {
+        showWarningSplash(message);
+      } else {
+        setError(message);
+      }
     }
   };
 
@@ -110,183 +154,117 @@ export default function LoginScreen() {
     <ScreenContainer>
       <AnimatedScreen>
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-          <View style={styles.profileChip}>
-            <View style={styles.profileAvatar}>
-              <Text style={styles.profileAvatarText}>
-                {displayName?.trim()?.[0]?.toUpperCase() || "F"}
-              </Text>
-            </View>
-            <Text style={styles.profileChipText}>
-              {displayName?.trim() || "FinSight Member"}
-            </Text>
+          <View style={styles.brandHeader}>
+            <Image source={APP_LOGO} style={styles.brandLogo} />
+            <Text style={styles.brandTitle}>{APP_NAME}</Text>
           </View>
 
           <View style={styles.card}>
-            <AuthHero
-              title={
-                hasActiveOtpSession ? "Verify your OTP" : "Sign in to your Account"
-              }
-              subtitle="Please enter your credentials to continue."
+            <Text style={styles.heading}>Login</Text>
+            <Text style={styles.subheading}>
+              Enter your registered phone/email and continue securely with OTP or Google.
+            </Text>
+
+            <TextInput
+              value={identifier}
+              onChangeText={(value) => {
+                setIdentifier(value);
+                setError("");
+              }}
+              autoCapitalize="none"
+              keyboardType={activeChannel === "phone" ? "phone-pad" : "email-address"}
+              placeholder="Phone number or email"
+              placeholderTextColor="#7D84A8"
+              style={styles.input}
+              editable={!authLoading}
             />
 
-            <View style={styles.formBody}>
-              <AuthField
-                label="Display Name (optional)"
-                value={displayName}
-                onChangeText={setDisplayName}
-                placeholder="Your name"
-              />
-
-              <View style={styles.channelRow}>
-                {CHANNELS.map((item) => {
-                  const selected = channel === item.key;
-                  return (
-                    <Pressable
-                      key={item.key}
-                      style={[styles.channelChip, selected && styles.channelChipSelected]}
-                      onPress={() => {
-                        setChannel(item.key);
-                        setError("");
-                        clearOtpSession();
-                        setOtpInput("");
-                      }}
-                    >
-                      <Text
-                        style={[
-                          styles.channelChipText,
-                          selected && styles.channelChipTextSelected,
-                        ]}
-                      >
-                        {item.label}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-
-              {channel === "google" ? (
-                <>
-                  <AuthField
-                    label="Google Email"
-                    value={googleEmail}
-                    onChangeText={setGoogleEmail}
-                    autoCapitalize="none"
-                    keyboardType="email-address"
-                    placeholder="name@example.com"
-                  />
-
-                  <Pressable
-                    style={[styles.primaryButton, authLoading && styles.buttonDisabled]}
-                    onPress={handleGoogleLogin}
-                    disabled={authLoading}
-                  >
-                    <Text style={styles.primaryButtonText}>
-                      {authLoading ? "Signing in..." : "Login"}
-                    </Text>
-                  </Pressable>
-                </>
-              ) : (
-                <>
-                  <AuthField
-                    label={channel === "phone" ? "Phone Number" : "Email Address"}
-                    value={identifier}
-                    onChangeText={(value) => {
-                      setIdentifier(value);
-                      if (otpSession && otpSession.identifier !== value.trim()) {
-                        clearOtpSession();
-                        setOtpInput("");
-                      }
-                    }}
-                    autoCapitalize="none"
-                    keyboardType={channel === "phone" ? "phone-pad" : "email-address"}
-                    placeholder={channel === "phone" ? "+91xxxxxxxxxx" : "name@example.com"}
-                  />
-
-                  {!hasActiveOtpSession ? (
-                    <Pressable
-                      style={[styles.primaryButton, authLoading && styles.buttonDisabled]}
-                      onPress={handleRequestOtp}
-                      disabled={authLoading}
-                    >
-                      <Text style={styles.primaryButtonText}>
-                        {authLoading ? "Requesting..." : "Request OTP"}
-                      </Text>
-                    </Pressable>
-                  ) : (
-                    <>
-                      <AuthField
-                        label="OTP"
-                        value={otpInput}
-                        onChangeText={setOtpInput}
-                        keyboardType="number-pad"
-                        placeholder="Enter OTP"
-                      />
-
-                      {devOtpPreview ? (
-                        <Text style={styles.devOtpText}>Dev OTP: {devOtpPreview}</Text>
-                      ) : null}
-
-                      <View style={styles.verifyRow}>
-                        <Pressable
-                          style={[styles.secondaryButton, authLoading && styles.buttonDisabled]}
-                          onPress={() => setOtpInput("")}
-                          disabled={authLoading}
-                        >
-                          <Text style={styles.secondaryButtonText}>Clear</Text>
-                        </Pressable>
-                        <Pressable
-                          style={[
-                            styles.primaryButton,
-                            styles.verifyButton,
-                            authLoading && styles.buttonDisabled,
-                          ]}
-                          onPress={handleVerifyOtp}
-                          disabled={authLoading}
-                        >
-                          <Text style={styles.primaryButtonText}>
-                            {authLoading ? "Verifying..." : "Verify OTP"}
-                          </Text>
-                        </Pressable>
-                      </View>
-                    </>
-                  )}
-                </>
-              )}
-
-              <View style={styles.separatorRow}>
-                <View style={styles.separatorLine} />
-                <Text style={styles.separatorText}>Or login with</Text>
-                <View style={styles.separatorLine} />
-              </View>
-
-              <View style={styles.socialRow}>
-                <SocialAuthButton
-                  label="Apple"
-                  disabled
-                  icon={<Ionicons name="logo-apple" size={16} color={TEXT_PRIMARY} />}
-                />
-                <SocialAuthButton
-                  label="Google"
-                  onPress={handleGoogleLogin}
-                  disabled={authLoading || !googleEmail.trim()}
-                  icon={<AntDesign name="google" size={15} color="#EA4335" />}
-                />
-              </View>
-
-              <Text style={styles.footNote}>
-                For Google dev mode, enter email above then tap Google.
+            <Pressable
+              style={[styles.primaryButton, authLoading && styles.buttonDisabled]}
+              onPress={handleGenerateOtp}
+              disabled={authLoading}
+            >
+              <Text style={styles.primaryButtonText}>
+                {authLoading ? "Generating..." : "Generate OTP"}
               </Text>
-            </View>
-          </View>
+            </Pressable>
 
-          {error ? (
-            <View style={styles.errorBanner}>
-              <Text style={styles.errorTitle}>Login Failed</Text>
-              <Text style={styles.errorMessage}>{error}</Text>
-            </View>
-          ) : null}
+            <Pressable
+              style={[styles.googleButton, authLoading && styles.buttonDisabled]}
+              onPress={handleGoogleLogin}
+              disabled={authLoading}
+            >
+              <AntDesign name="google" size={16} color="#EA4335" />
+              <Text style={styles.googleButtonText}>
+                {authLoading ? "Please wait..." : "Continue with Google"}
+              </Text>
+            </Pressable>
+
+            {error ? <Text style={styles.errorText}>{error}</Text> : null}
+
+            <Pressable style={styles.switchRow} onPress={() => navigation.navigate("Signup")}>
+              <Text style={styles.switchText}>
+                {"Don't have an account? "}
+                <Text style={styles.switchAction}>Register</Text>
+              </Text>
+            </Pressable>
+          </View>
         </ScrollView>
       </AnimatedScreen>
+
+      <Modal
+        visible={otpModalVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setOtpModalVisible(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>Verify OTP</Text>
+            <Text style={styles.modalSubtitle}>Enter the OTP sent to your identifier.</Text>
+            <TextInput
+              value={otpInput}
+              onChangeText={setOtpInput}
+              keyboardType="number-pad"
+              placeholder="Enter OTP"
+              placeholderTextColor="#7D84A8"
+              style={styles.modalInput}
+              editable={!authLoading}
+            />
+            {devOtpPreview ? <Text style={styles.devOtpText}>Dev OTP: {devOtpPreview}</Text> : null}
+            {otpError ? <Text style={styles.errorText}>{otpError}</Text> : null}
+
+            <View style={styles.modalActions}>
+              <Pressable
+                style={[styles.modalSecondaryButton, authLoading && styles.buttonDisabled]}
+                onPress={() => setOtpModalVisible(false)}
+                disabled={authLoading}
+              >
+                <Text style={styles.modalSecondaryButtonText}>Close</Text>
+              </Pressable>
+              <Pressable
+                style={[styles.modalPrimaryButton, authLoading && styles.buttonDisabled]}
+                onPress={handleVerifyOtp}
+                disabled={authLoading}
+              >
+                <Text style={styles.modalPrimaryButtonText}>
+                  {authLoading ? "Verifying..." : "Verify OTP"}
+                </Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      <Modal transparent visible={warningVisible} animationType="fade">
+        <View style={styles.warningOverlay}>
+          <View style={styles.warningCard}>
+            <Ionicons name="warning-outline" size={30} color={WARNING} />
+            <Text style={styles.warningTitle}>Not Registered</Text>
+            <Text style={styles.warningText}>{warningMessage}</Text>
+          </View>
+        </View>
+      </Modal>
     </ScreenContainer>
   );
 }
@@ -297,163 +275,196 @@ const styles = StyleSheet.create({
     paddingTop: 18,
     paddingBottom: 26,
   },
-  profileChip: {
-    alignSelf: "flex-start",
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: BORDER_COLOR,
-    backgroundColor: CARD_BACKGROUND_SOFT,
-    paddingVertical: 6,
-    paddingHorizontal: 10,
-    marginBottom: 14,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  profileAvatar: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    backgroundColor: ACCENT_SOFT,
+  brandHeader: {
     alignItems: "center",
     justifyContent: "center",
+    marginBottom: 16,
   },
-  profileAvatarText: {
-    color: TEXT_PRIMARY,
-    fontWeight: "700",
-    fontSize: 12,
+  brandLogo: {
+    width: 52,
+    height: 52,
+    borderRadius: 14,
+    marginBottom: 8,
   },
-  profileChipText: {
+  brandTitle: {
     color: TEXT_PRIMARY,
-    fontSize: 12,
-    fontWeight: "600",
+    fontSize: 30,
+    fontWeight: "900",
+    letterSpacing: 0.4,
   },
   card: {
     borderRadius: 22,
     borderWidth: 1,
-    borderColor: BORDER_COLOR,
+    borderColor: ACCENT_STRONG,
     backgroundColor: CARD_BACKGROUND,
-    overflow: "hidden",
-  },
-  formBody: {
     paddingHorizontal: 14,
-    paddingBottom: 14,
+    paddingVertical: 16,
   },
-  channelRow: {
-    flexDirection: "row",
-    gap: 8,
-    marginBottom: 12,
+  heading: {
+    color: TEXT_PRIMARY,
+    fontSize: 34,
+    lineHeight: 38,
+    fontWeight: "900",
+    textAlign: "center",
   },
-  channelChip: {
-    flex: 1,
+  subheading: {
+    marginTop: 8,
+    marginBottom: 14,
+    color: TEXT_SECONDARY,
+    textAlign: "center",
+    lineHeight: 19,
+  },
+  input: {
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: BORDER_COLOR,
-    borderRadius: 999,
-    paddingHorizontal: 8,
-    paddingVertical: 7,
     backgroundColor: CARD_BACKGROUND_SOFT,
-    alignItems: "center",
-  },
-  channelChipSelected: {
-    borderColor: ACCENT,
-    backgroundColor: ACCENT_SOFT,
-  },
-  channelChipText: {
-    color: TEXT_SECONDARY,
-    fontWeight: "700",
-    fontSize: 11,
-  },
-  channelChipTextSelected: {
     color: TEXT_PRIMARY,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    marginBottom: 12,
   },
   primaryButton: {
     borderRadius: 12,
     backgroundColor: ACCENT,
     paddingVertical: 12,
     alignItems: "center",
-    marginTop: 2,
   },
   primaryButtonText: {
     color: TEXT_ON_ACCENT,
-    fontWeight: "700",
+    fontWeight: "800",
     fontSize: 14,
   },
-  buttonDisabled: {
-    opacity: 0.56,
-  },
-  devOtpText: {
-    color: ACCENT,
-    marginBottom: 9,
-    fontWeight: "700",
-    fontSize: 13,
-  },
-  verifyRow: {
-    flexDirection: "row",
-    gap: 8,
-  },
-  verifyButton: {
-    flex: 1,
-  },
-  secondaryButton: {
-    minWidth: 92,
+  googleButton: {
+    marginTop: 10,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: BORDER_COLOR,
     backgroundColor: CARD_BACKGROUND_SOFT,
-    paddingHorizontal: 14,
+    paddingVertical: 11,
     alignItems: "center",
     justifyContent: "center",
+    flexDirection: "row",
+    gap: 8,
   },
-  secondaryButtonText: {
+  googleButtonText: {
     color: TEXT_PRIMARY,
     fontWeight: "700",
     fontSize: 13,
   },
-  separatorRow: {
-    flexDirection: "row",
+  buttonDisabled: {
+    opacity: 0.6,
+  },
+  errorText: {
+    color: WARNING,
+    marginTop: 10,
+    lineHeight: 18,
+  },
+  switchRow: {
     alignItems: "center",
-    marginTop: 16,
-    marginBottom: 12,
-    gap: 8,
+    marginTop: 14,
   },
-  separatorLine: {
-    height: 1,
-    flex: 1,
-    backgroundColor: BORDER_COLOR,
-  },
-  separatorText: {
+  switchText: {
     color: TEXT_SECONDARY,
     fontSize: 12,
   },
-  socialRow: {
-    flexDirection: "row",
-    gap: 8,
+  switchAction: {
+    color: ACCENT,
+    fontWeight: "700",
   },
-  footNote: {
-    marginTop: 12,
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(1,2,10,0.72)",
+    justifyContent: "center",
+    paddingHorizontal: 20,
+  },
+  modalCard: {
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: BORDER_COLOR,
+    backgroundColor: CARD_BACKGROUND,
+    padding: 14,
+  },
+  modalTitle: {
+    color: TEXT_PRIMARY,
+    fontSize: 20,
+    fontWeight: "800",
+    marginBottom: 4,
+  },
+  modalSubtitle: {
     color: TEXT_SECONDARY,
-    textAlign: "center",
-    fontSize: 11,
-    lineHeight: 16,
+    marginBottom: 10,
   },
-  errorBanner: {
-    marginTop: 12,
-    borderRadius: 14,
+  modalInput: {
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: BORDER_COLOR,
     backgroundColor: CARD_BACKGROUND_SOFT,
-    padding: 14,
-    alignItems: "center",
+    color: TEXT_PRIMARY,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
   },
-  errorTitle: {
+  devOtpText: {
+    color: ACCENT,
+    marginTop: 8,
+    fontWeight: "700",
+  },
+  modalActions: {
+    marginTop: 12,
+    flexDirection: "row",
+    gap: 8,
+  },
+  modalSecondaryButton: {
+    flex: 1,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: BORDER_COLOR,
+    backgroundColor: CARD_BACKGROUND_SOFT,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 10,
+  },
+  modalSecondaryButtonText: {
     color: TEXT_PRIMARY,
     fontWeight: "700",
-    marginBottom: 4,
   },
-  errorMessage: {
+  modalPrimaryButton: {
+    flex: 1,
+    borderRadius: 10,
+    backgroundColor: ACCENT,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 10,
+  },
+  modalPrimaryButtonText: {
+    color: TEXT_ON_ACCENT,
+    fontWeight: "800",
+  },
+  warningOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(1,2,10,0.6)",
+    justifyContent: "center",
+    paddingHorizontal: 28,
+  },
+  warningCard: {
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: WARNING,
+    backgroundColor: CARD_BACKGROUND,
+    paddingHorizontal: 16,
+    paddingVertical: 18,
+    alignItems: "center",
+  },
+  warningTitle: {
+    marginTop: 8,
+    color: TEXT_PRIMARY,
+    fontSize: 18,
+    fontWeight: "800",
+  },
+  warningText: {
+    marginTop: 6,
     color: TEXT_SECONDARY,
     textAlign: "center",
-    lineHeight: 18,
+    lineHeight: 20,
   },
 });
-

@@ -1,6 +1,7 @@
 import React, { useCallback, useState } from "react";
 import {
   Alert,
+  Image,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -131,7 +132,13 @@ export default function ProfileScreen() {
         >
           <View style={styles.headerCard}>
             <View style={styles.avatar}>
-              <Text style={styles.avatarText}>F</Text>
+              {user?.avatar_data_uri ? (
+                <Image source={{ uri: user.avatar_data_uri }} style={styles.avatarImage} />
+              ) : (
+                <Text style={styles.avatarText}>
+                  {(user?.display_name?.trim()?.[0] || "F").toUpperCase()}
+                </Text>
+              )}
             </View>
             <Text style={styles.name}>{user?.display_name || "FinSight User"}</Text>
             <Text style={styles.userId}>User ID: {userId}</Text>
@@ -186,9 +193,34 @@ export default function ProfileScreen() {
             </Text>
           </View>
 
-          <Pressable style={styles.logoutButton} onPress={signOut}>
-            <Text style={styles.logoutText}>Logout</Text>
-          </Pressable>
+          <View style={styles.settingsCard}>
+            <Text style={styles.settingsTitle}>Settings</Text>
+            <Text style={styles.settingsText}>
+              Use secure logout to return to the sign-in page.
+            </Text>
+            <Pressable style={styles.logoutButton} onPress={signOut}>
+              <Text style={styles.logoutText}>Logout</Text>
+            </Pressable>
+          </View>
+
+          <View style={styles.identityCard}>
+            <Text style={styles.identityTitle}>Account Identity</Text>
+            <View style={styles.identityRow}>
+              <View style={styles.identityAvatar}>
+                {user?.avatar_data_uri ? (
+                  <Image source={{ uri: user.avatar_data_uri }} style={styles.identityAvatarImage} />
+                ) : (
+                  <Text style={styles.identityAvatarText}>
+                    {(user?.display_name?.trim()?.[0] || "F").toUpperCase()}
+                  </Text>
+                )}
+              </View>
+              <View style={styles.identityMeta}>
+                <Text style={styles.identityName}>{user?.display_name || "FinSight User"}</Text>
+                <Text style={styles.identitySecondary}>{user?.email || user?.phone || userId}</Text>
+              </View>
+            </View>
+          </View>
         </ScrollView>
       </AnimatedScreen>
     </ScreenContainer>
@@ -217,6 +249,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 10,
+    overflow: "hidden",
+  },
+  avatarImage: {
+    width: "100%",
+    height: "100%",
   },
   avatarText: {
     color: TEXT_ON_ACCENT,
@@ -323,8 +360,25 @@ const styles = StyleSheet.create({
     color: TEXT_SECONDARY,
     lineHeight: 20,
   },
+  settingsCard: {
+    marginTop: 12,
+    backgroundColor: CARD_BACKGROUND,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: BORDER_COLOR,
+    padding: 14,
+  },
+  settingsTitle: {
+    color: TEXT_PRIMARY,
+    fontSize: 16,
+    fontWeight: "700",
+    marginBottom: 6,
+  },
+  settingsText: {
+    color: TEXT_SECONDARY,
+    marginBottom: 10,
+  },
   logoutButton: {
-    marginTop: 14,
     borderRadius: 10,
     borderWidth: 1,
     borderColor: BORDER_COLOR,
@@ -335,5 +389,56 @@ const styles = StyleSheet.create({
   logoutText: {
     color: TEXT_PRIMARY,
     fontWeight: "700",
+  },
+  identityCard: {
+    marginTop: 12,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: BORDER_COLOR,
+    backgroundColor: CARD_BACKGROUND,
+    padding: 14,
+  },
+  identityTitle: {
+    color: TEXT_PRIMARY,
+    fontWeight: "700",
+    fontSize: 16,
+    marginBottom: 10,
+  },
+  identityRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  identityAvatar: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    borderWidth: 1,
+    borderColor: BORDER_COLOR,
+    overflow: "hidden",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: CARD_BACKGROUND_SOFT,
+  },
+  identityAvatarImage: {
+    width: "100%",
+    height: "100%",
+  },
+  identityAvatarText: {
+    color: TEXT_PRIMARY,
+    fontWeight: "800",
+    fontSize: 18,
+  },
+  identityMeta: {
+    flex: 1,
+  },
+  identityName: {
+    color: TEXT_PRIMARY,
+    fontSize: 16,
+    fontWeight: "700",
+    marginBottom: 3,
+  },
+  identitySecondary: {
+    color: TEXT_SECONDARY,
   },
 });

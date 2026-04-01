@@ -37,6 +37,11 @@ def ensure_indexes() -> None:
     otp_collection = get_collection("auth_otps")
     sessions_collection = get_collection("sessions")
 
+    # Older builds stored explicit null values for optional identifier fields.
+    # With unique sparse indexes, multiple explicit nulls can collide.
+    users_collection.update_many({"email": None}, {"$unset": {"email": ""}})
+    users_collection.update_many({"phone": None}, {"$unset": {"phone": ""}})
+
     users_collection.create_index([("user_id", ASCENDING)], unique=True)
     users_collection.create_index([("email", ASCENDING)], unique=True, sparse=True)
     users_collection.create_index([("phone", ASCENDING)], unique=True, sparse=True)

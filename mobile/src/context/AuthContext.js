@@ -1,4 +1,5 @@
-import React, { createContext, useContext, useState } from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 
 import {
   getCurrentUser,
@@ -10,20 +11,107 @@ import {
 } from "../services/api";
 
 const AuthContext = createContext(null);
+const SESSION_STORAGE_KEY = "@finsight_ai/session_v1";
+
+const isExpiredOrInvalidSessionError = (message = "") => {
+  const normalized = String(message).toLowerCase();
+  return (
+    normalized.includes("invalid session") ||
+    normalized.includes("session token has expired") ||
+    normalized.includes("authorization token missing")
+  );
+};
 
 export function AuthProvider({ children }) {
   const [token, setToken] = useState("");
   const [user, setUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(false);
+  const [authReady, setAuthReady] = useState(false);
   const [otpSession, setOtpSession] = useState(null);
 
-  const startOtpLogin = async ({ identifier, channel }) => {
+  const persistSession = useCallback(async (nextToken, nextUser) => {
+    if (!nextToken) {
+      await AsyncStorage.removeItem(SESSION_STORAGE_KEY);
+      return;
+    }
+
+    await AsyncStorage.setItem(
+      SESSION_STORAGE_KEY,
+      JSON.stringify({ token: nextToken, user: nextUser || null })
+    );
+  }, []);
+
+  const applySession = useCallback(async (nextToken, nextUser) => {
+    setToken(nextToken || "");
+    setUser(nextUser || null);
+    setAuthToken(nextToken || "");
+    await persistSession(nextToken || "", nextUser || null);
+  }, [persistSession]);
+
+  useEffect(() => {
+    let active = true;
+
+    const restoreSession = async () => {
+      try {
+        const raw = await AsyncStorage.getItem(SESSION_STORAGE_KEY);
+        if (!raw || !active) {
+          return;
+        }
+
+        const parsed = JSON.parse(raw);
+        const storedToken = parsed?.token || "";
+        if (!storedToken) {
+          return;
+        }
+
+        setToken(storedToken);
+        setUser(parsed?.user || null);
+        setAuthToken(storedToken);
+
+        try {
+          const refreshedUser = await getCurrentUser();
+          if (active) {
+            setUser(refreshedUser);
+            await persistSession(storedToken, refreshedUser);
+          }
+        } catch (refreshError) {
+          if (isExpiredOrInvalidSessionError(refreshError?.message)) {
+            await AsyncStorage.removeItem(SESSION_STORAGE_KEY);
+            if (active) {
+              setToken("");
+              setUser(null);
+              setAuthToken("");
+            }
+          }
+        }
+      } catch {
+        await AsyncStorage.removeItem(SESSION_STORAGE_KEY);
+      } finally {
+        if (active) {
+          setAuthReady(true);
+        }
+      }
+    };
+
+    restoreSession();
+
+    return () => {
+      active = false;
+    };
+  }, [persistSession]);
+
+  const startOtpLogin = async ({ identifier, channel, authIntent = "signin" }) => {
     setAuthLoading(true);
     try {
-      const response = await requestOtp({ identifier, channel });
+      const response = await requestOtp({
+        identifier,
+        channel,
+        auth_intent: authIntent,
+      });
       setOtpSession({
         identifier,
         channel,
+        authIntent,
         otpSessionId: response.otp_session_id,
         devOtp: response.dev_otp || "",
       });
@@ -33,7 +121,7 @@ export function AuthProvider({ children }) {
     }
   };
 
-  const completeOtpLogin = async ({ otp, displayName }) => {
+  const completeOtpLogin = async ({ otp, displayName, avatarBase64 }) => {
     if (!otpSession?.otpSessionId) {
       throw new Error("OTP session missing. Please request OTP again.");
     }
@@ -45,28 +133,34 @@ export function AuthProvider({ children }) {
         otp_session_id: otpSession.otpSessionId,
         otp,
         display_name: displayName,
+        avatar_base64: avatarBase64,
+        auth_intent: otpSession.authIntent || "signin",
       });
-      setToken(response.access_token);
-      setUser(response.user);
+      await applySession(response.access_token, response.user);
       setOtpSession(null);
-      setAuthToken(response.access_token);
       return response;
     } finally {
       setAuthLoading(false);
     }
   };
 
-  const continueWithGoogle = async ({ idToken, email, displayName }) => {
+  const continueWithGoogle = async ({
+    idToken,
+    email,
+    displayName,
+    avatarBase64,
+    authIntent = "signin",
+  }) => {
     setAuthLoading(true);
     try {
       const response = await googleLogin({
         id_token: idToken,
         email,
         display_name: displayName,
+        avatar_base64: avatarBase64,
+        auth_intent: authIntent,
       });
-      setToken(response.access_token);
-      setUser(response.user);
-      setAuthToken(response.access_token);
+      await applySession(response.access_token, response.user);
       return response;
     } finally {
       setAuthLoading(false);
@@ -93,10 +187,8 @@ export function AuthProvider({ children }) {
         await logout();
       }
     } finally {
-      setToken("");
-      setUser(null);
+      await applySession("", null);
       setOtpSession(null);
-      setAuthToken("");
     }
   };
 
@@ -104,6 +196,7 @@ export function AuthProvider({ children }) {
     token,
     user,
     authLoading,
+    authReady,
     otpSession,
     startOtpLogin,
     completeOtpLogin,

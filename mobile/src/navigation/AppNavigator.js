@@ -1,14 +1,24 @@
 import React from "react";
 import { NavigationContainer, DefaultTheme } from "@react-navigation/native";
-import { createNativeStackNavigator } from "@react-navigation/native-stack";
+import { Ionicons } from "@expo/vector-icons";
+import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 
 import AddExpenseScreen from "../screens/AddExpenseScreen";
 import DashboardScreen from "../screens/DashboardScreen";
 import InsightsScreen from "../screens/InsightsScreen";
 import ProfileScreen from "../screens/ProfileScreen";
-import { ACCENT, BORDER_COLOR, SCREEN_BACKGROUND, SCREEN_BACKGROUND_ALT, TEXT_PRIMARY } from "../utils/constants";
+import ReceiptScannerScreen from "../screens/ReceiptScannerScreen";
+import {
+  ACCENT,
+  BORDER_COLOR,
+  CARD_BACKGROUND,
+  SCREEN_BACKGROUND,
+  SCREEN_BACKGROUND_ALT,
+  TEXT_PRIMARY,
+  TEXT_SECONDARY,
+} from "../utils/constants";
 
-const Stack = createNativeStackNavigator();
+const Tab = createBottomTabNavigator();
 
 const navigationTheme = {
   ...DefaultTheme,
@@ -23,41 +33,77 @@ const navigationTheme = {
 };
 
 export default function AppNavigator() {
+  const getTabIcon = (routeName, focused, size) => {
+    const color = focused ? ACCENT : TEXT_SECONDARY;
+    switch (routeName) {
+      case "Dashboard":
+        return <Ionicons name={focused ? "grid" : "grid-outline"} size={size} color={color} />;
+      case "AddExpense":
+        return <Ionicons name={focused ? "add-circle" : "add-circle-outline"} size={size} color={color} />;
+      case "ReceiptOCR":
+        return <Ionicons name={focused ? "receipt" : "receipt-outline"} size={size} color={color} />;
+      case "Insights":
+        return <Ionicons name={focused ? "sparkles" : "sparkles-outline"} size={size} color={color} />;
+      case "Profile":
+        return <Ionicons name={focused ? "person" : "person-outline"} size={size} color={color} />;
+      default:
+        return <Ionicons name="ellipse-outline" size={size} color={color} />;
+    }
+  };
+
   return (
     <NavigationContainer theme={navigationTheme}>
-      <Stack.Navigator
+      <Tab.Navigator
         initialRouteName="Dashboard"
-        screenOptions={{
+        screenOptions={({ route }) => ({
           headerStyle: { backgroundColor: SCREEN_BACKGROUND_ALT },
           headerShadowVisible: true,
-          animation: "slide_from_right",
-          animationDuration: 220,
           headerTitleStyle: { fontWeight: "700", color: TEXT_PRIMARY },
           headerTintColor: TEXT_PRIMARY,
-          contentStyle: { backgroundColor: SCREEN_BACKGROUND },
-        }}
+          tabBarStyle: {
+            backgroundColor: CARD_BACKGROUND,
+            borderTopColor: BORDER_COLOR,
+            borderTopWidth: 1,
+            height: 66,
+            paddingTop: 7,
+            paddingBottom: 7,
+          },
+          tabBarLabelStyle: {
+            fontSize: 11,
+            fontWeight: "700",
+          },
+          tabBarActiveTintColor: ACCENT,
+          tabBarInactiveTintColor: TEXT_SECONDARY,
+          sceneStyle: { backgroundColor: SCREEN_BACKGROUND },
+          tabBarIcon: ({ focused, size }) => getTabIcon(route.name, focused, size),
+        })}
       >
-        <Stack.Screen
+        <Tab.Screen
           name="Dashboard"
           component={DashboardScreen}
-          options={{ title: "Dashboard", animation: "fade_from_bottom" }}
+          options={{ title: "Dashboard" }}
         />
-        <Stack.Screen
+        <Tab.Screen
           name="AddExpense"
           component={AddExpenseScreen}
-          options={{ title: "Add Expense", animation: "slide_from_bottom" }}
+          options={{ title: "Add Expense", tabBarLabel: "Add" }}
         />
-        <Stack.Screen
+        <Tab.Screen
+          name="ReceiptOCR"
+          component={ReceiptScannerScreen}
+          options={{ title: "Receipt Reader", tabBarLabel: "Receipt" }}
+        />
+        <Tab.Screen
           name="Insights"
           component={InsightsScreen}
-          options={{ title: "AI Insights", animation: "fade_from_bottom" }}
+          options={{ title: "AI Insights", tabBarLabel: "Insights" }}
         />
-        <Stack.Screen
+        <Tab.Screen
           name="Profile"
           component={ProfileScreen}
-          options={{ animation: "slide_from_left" }}
+          options={{ title: "Profile" }}
         />
-      </Stack.Navigator>
+      </Tab.Navigator>
     </NavigationContainer>
   );
 }

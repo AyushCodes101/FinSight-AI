@@ -114,3 +114,24 @@ export const logout = async () =>
 
 export const getCurrentUser = async () =>
   runWithFallback((client) => client.get("/auth/me", withAuthConfig()));
+
+export const extractReceipt = async (asset) => {
+  if (!asset?.uri) {
+    throw new Error("Receipt image is required.");
+  }
+
+  const formData = new FormData();
+  formData.append("file", {
+    uri: asset.uri,
+    name: asset.fileName || `receipt-${Date.now()}.jpg`,
+    type: asset.mimeType || "image/jpeg",
+  });
+
+  return runWithFallback((client) =>
+    client.post("/extract-receipt", formData, withAuthConfig({
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
+    }))
+  );
+};

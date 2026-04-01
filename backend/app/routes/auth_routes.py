@@ -45,6 +45,7 @@ def auth_request_otp(payload: RequestOtpRequest) -> RequestOtpResponse:
             otp_collection=otp_collection,
             identifier=payload.identifier,
             channel=payload.channel,
+            auth_intent=payload.auth_intent,
         )
         return RequestOtpResponse(**result)
     except AuthServiceError as exc:
@@ -76,6 +77,8 @@ def auth_verify_otp(payload: VerifyOtpRequest) -> AuthTokenResponse:
             otp=payload.otp,
             otp_session_id=payload.otp_session_id,
             display_name=payload.display_name,
+            avatar_base64=payload.avatar_base64,
+            auth_intent=payload.auth_intent,
         )
         return AuthTokenResponse(**result)
     except AuthServiceError as exc:
@@ -109,6 +112,8 @@ def auth_google_login(payload: GoogleLoginRequest) -> AuthTokenResponse:
             id_token=payload.id_token,
             fallback_email=payload.email,
             fallback_display_name=payload.display_name,
+            avatar_base64=payload.avatar_base64,
+            auth_intent=payload.auth_intent,
         )
         return AuthTokenResponse(**result)
     except AuthServiceError as exc:

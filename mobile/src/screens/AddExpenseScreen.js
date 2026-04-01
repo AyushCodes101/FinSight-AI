@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   Alert,
   KeyboardAvoidingView,
@@ -47,7 +47,7 @@ const getPredictedCategory = (merchantText) => {
   return hit?.key || "others";
 };
 
-export default function AddExpenseScreen({ navigation }) {
+export default function AddExpenseScreen({ navigation, route }) {
   const { user } = useAuth();
   const userId = user?.user_id || "demo_user_001";
 
@@ -57,6 +57,18 @@ export default function AddExpenseScreen({ navigation }) {
   const [error, setError] = useState("");
 
   const predictedCategory = useMemo(() => getPredictedCategory(merchant), [merchant]);
+
+  useEffect(() => {
+    const prefillMerchant = route?.params?.prefillMerchant;
+    const prefillAmount = route?.params?.prefillAmount;
+
+    if (prefillMerchant) {
+      setMerchant(prefillMerchant);
+    }
+    if (prefillAmount) {
+      setAmount(prefillAmount);
+    }
+  }, [route?.params?.prefillAmount, route?.params?.prefillMerchant]);
 
   const resetForm = () => {
     setMerchant("");
