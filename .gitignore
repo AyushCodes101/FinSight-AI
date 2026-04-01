@@ -1,0 +1,4 @@
+# Ignore backend secret env files
+backend/**/.env
+backend/**/.env.*
+!backend/**/.env.example

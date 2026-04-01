@@ -1,0 +1,274 @@
+import React, { useMemo, useState } from "react";
+import {
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+
+import AnimatedScreen from "../components/AnimatedScreen";
+import ScreenContainer from "../components/ScreenContainer";
+import { useAuth } from "../context/AuthContext";
+import { addExpense } from "../services/api";
+import {
+  ACCENT,
+  BORDER_COLOR,
+  CARD_BACKGROUND,
+  CARD_BACKGROUND_SOFT,
+  CURRENCY_SYMBOL,
+  TEXT_ON_ACCENT,
+  TEXT_PRIMARY,
+  TEXT_SECONDARY,
+  WARNING,
+} from "../utils/constants";
+
+const QUICK_AMOUNTS = [100, 250, 500, 1000, 2000];
+
+const categoryRules = [
+  { key: "food", terms: ["cafe", "coffee", "restaurant", "swiggy", "zomato", "pizza"] },
+  { key: "travel", terms: ["uber", "ola", "metro", "cab", "taxi", "fuel", "petrol"] },
+  { key: "shopping", terms: ["amazon", "myntra", "mall", "store", "flipkart"] },
+  { key: "bills", terms: ["rent", "bill", "electricity", "internet", "broadband", "insurance"] },
+];
+
+const getPredictedCategory = (merchantText) => {
+  const normalized = merchantText.trim().toLowerCase();
+  if (!normalized) {
+    return "others";
+  }
+  const hit = categoryRules.find((rule) =>
+    rule.terms.some((term) => normalized.includes(term))
+  );
+  return hit?.key || "others";
+};
+
+export default function AddExpenseScreen({ navigation }) {
+  const { user } = useAuth();
+  const userId = user?.user_id || "demo_user_001";
+
+  const [merchant, setMerchant] = useState("");
+  const [amount, setAmount] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
+
+  const predictedCategory = useMemo(() => getPredictedCategory(merchant), [merchant]);
+
+  const resetForm = () => {
+    setMerchant("");
+    setAmount("");
+  };
+
+  const handleSubmit = async () => {
+    const parsedAmount = Number(amount);
+    if (!merchant.trim()) {
+      setError("Merchant name is required.");
+      return;
+    }
+    if (!parsedAmount || parsedAmount <= 0) {
+      setError("Enter a valid amount greater than 0.");
+      return;
+    }
+
+    setError("");
+    setSubmitting(true);
+
+    try {
+      await addExpense({
+        user_id: userId,
+        amount: parsedAmount,
+        merchant: merchant.trim(),
+      });
+      resetForm();
+      Alert.alert("Expense Added", "Expense saved with smart category tagging.", [
+        {
+          text: "Back to Dashboard",
+          onPress: () => navigation.navigate("Dashboard"),
+        },
+        {
+          text: "Add Another",
+          style: "cancel",
+        },
+      ]);
+    } catch (submitError) {
+      setError(submitError.message || "Unable to save expense.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <ScreenContainer>
+      <AnimatedScreen>
+        <KeyboardAvoidingView
+          style={styles.wrapper}
+          behavior={Platform.OS === "ios" ? "padding" : undefined}
+        >
+          <ScrollView contentContainerStyle={styles.content}>
+            <Text style={styles.title}>Add a New Expense</Text>
+            <Text style={styles.subtitle}>Capture transactions quickly and let FinSight AI classify spend.</Text>
+
+            <View style={styles.formCard}>
+              <Text style={styles.label}>Merchant</Text>
+              <TextInput
+                value={merchant}
+                onChangeText={setMerchant}
+                style={styles.input}
+                placeholder="e.g. Starbucks, Uber, Electricity Bill"
+                placeholderTextColor="#6D849F"
+                editable={!submitting}
+              />
+
+              <View style={styles.predictionRow}>
+                <Text style={styles.predictionLabel}>Predicted Category</Text>
+                <Text style={styles.predictionValue}>{predictedCategory.toUpperCase()}</Text>
+              </View>
+
+              <Text style={styles.label}>Amount ({CURRENCY_SYMBOL})</Text>
+              <TextInput
+                value={amount}
+                onChangeText={setAmount}
+                keyboardType="decimal-pad"
+                style={styles.input}
+                placeholder="e.g. 499.00"
+                placeholderTextColor="#6D849F"
+                editable={!submitting}
+              />
+
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.quickAmounts}>
+                {QUICK_AMOUNTS.map((value) => (
+                  <Pressable
+                    key={value}
+                    style={styles.amountChip}
+                    onPress={() => setAmount(String(value))}
+                    disabled={submitting}
+                  >
+                    <Text style={styles.amountChipText}>
+                      {CURRENCY_SYMBOL} {value}
+                    </Text>
+                  </Pressable>
+                ))}
+              </ScrollView>
+
+              {error ? <Text style={styles.errorText}>{error}</Text> : null}
+
+              <Pressable
+                style={[styles.submitButton, submitting && styles.submitButtonDisabled]}
+                onPress={handleSubmit}
+                disabled={submitting}
+              >
+                <Text style={styles.submitButtonText}>{submitting ? "Saving..." : "Save Expense"}</Text>
+              </Pressable>
+            </View>
+          </ScrollView>
+        </KeyboardAvoidingView>
+      </AnimatedScreen>
+    </ScreenContainer>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrapper: {
+    flex: 1,
+  },
+  content: {
+    padding: 18,
+    paddingBottom: 24,
+  },
+  title: {
+    color: TEXT_PRIMARY,
+    fontSize: 28,
+    fontWeight: "800",
+  },
+  subtitle: {
+    color: TEXT_SECONDARY,
+    marginTop: 4,
+    marginBottom: 18,
+    lineHeight: 20,
+  },
+  formCard: {
+    backgroundColor: CARD_BACKGROUND,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: BORDER_COLOR,
+    padding: 16,
+  },
+  label: {
+    color: TEXT_PRIMARY,
+    fontSize: 14,
+    fontWeight: "700",
+    marginBottom: 8,
+  },
+  input: {
+    borderWidth: 1,
+    borderColor: BORDER_COLOR,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 11,
+    marginBottom: 12,
+    color: TEXT_PRIMARY,
+    fontSize: 15,
+    backgroundColor: CARD_BACKGROUND_SOFT,
+  },
+  predictionRow: {
+    marginBottom: 14,
+    backgroundColor: CARD_BACKGROUND_SOFT,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    flexDirection: "row",
+    justifyContent: "space-between",
+  },
+  predictionLabel: {
+    color: TEXT_SECONDARY,
+    fontSize: 12,
+  },
+  predictionValue: {
+    color: ACCENT,
+    fontWeight: "800",
+    fontSize: 12,
+    letterSpacing: 0.5,
+  },
+  quickAmounts: {
+    paddingVertical: 4,
+    gap: 8,
+    marginBottom: 8,
+  },
+  amountChip: {
+    borderRadius: 999,
+    backgroundColor: CARD_BACKGROUND_SOFT,
+    borderColor: BORDER_COLOR,
+    borderWidth: 1,
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+  },
+  amountChipText: {
+    color: TEXT_PRIMARY,
+    fontWeight: "700",
+    fontSize: 12,
+  },
+  submitButton: {
+    backgroundColor: ACCENT,
+    borderRadius: 12,
+    paddingVertical: 13,
+    alignItems: "center",
+    marginTop: 6,
+  },
+  submitButtonDisabled: {
+    opacity: 0.65,
+  },
+  submitButtonText: {
+    color: TEXT_ON_ACCENT,
+    fontWeight: "800",
+    fontSize: 15,
+  },
+  errorText: {
+    color: WARNING,
+    marginBottom: 10,
+    lineHeight: 18,
+  },
+});
