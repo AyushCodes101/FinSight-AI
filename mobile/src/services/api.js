@@ -4,9 +4,11 @@ import { API_BASE_URL, API_BASE_URL_CANDIDATES } from "../utils/constants";
 
 const REQUEST_TIMEOUT_MS = 12000;
 const OCR_TIMEOUT_MS = 60000;
+const HEALTH_TIMEOUT_MS = 2500;
 const NETWORK_ERROR_HINT =
-  "Set mobile/.env.local: EXPO_PUBLIC_API_BASE_URL=http://<YOUR_LAN_IP>:8000. For Android emulator, run `adb reverse tcp:8000 tcp:8000` and use http://127.0.0.1:8000. If you use a dev build, rebuild after enabling cleartext HTTP in app.json.";
+  "Set mobile/.env.local: EXPO_PUBLIC_API_BASE_URL=http://<YOUR_LAN_IP>:8000. For Android emulator, run `adb reverse tcp:8000 tcp:8000` and use http://127.0.0.1:8000. Start backend with: `cd backend && python main.py`. If you use a dev build, rebuild after enabling cleartext HTTP in app.json.";
 let activeBaseUrl = API_BASE_URL;
+let healthyBaseUrl = "";
 let authToken = "";
 const apiClients = new Map();
 
@@ -74,6 +76,22 @@ const formatApiError = (error, baseURL) => {
   return new Error(parsedDetail || fallback);
 };
 
+const probeBackendHealth = async (baseURL) => {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), HEALTH_TIMEOUT_MS);
+  try {
+    const response = await fetch(`${baseURL}/health`, {
+      method: "GET",
+      signal: controller.signal,
+    });
+    return response.ok;
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timeoutId);
+  }
+};
+
 const withAuthConfig = (config = {}) => {
   if (!authToken) {
     return config;
@@ -88,7 +106,12 @@ const withAuthConfig = (config = {}) => {
 };
 
 const runWithFallback = async (requestFactory) => {
-  const orderedBaseUrls = [activeBaseUrl, ...API_BASE_URL_CANDIDATES.filter((url) => url !== activeBaseUrl)];
+  const orderedBaseUrls = [
+    healthyBaseUrl || activeBaseUrl,
+    ...API_BASE_URL_CANDIDATES.filter(
+      (url) => url !== activeBaseUrl && url !== healthyBaseUrl
+    ),
+  ];
   const attempted = [];
   let lastError = null;
 
@@ -99,6 +122,7 @@ const runWithFallback = async (requestFactory) => {
     try {
       const response = await requestFactory(client, baseURL);
       activeBaseUrl = baseURL;
+      healthyBaseUrl = baseURL;
       return response.data;
     } catch (error) {
       if (isTimeoutError(error)) {
@@ -111,8 +135,23 @@ const runWithFallback = async (requestFactory) => {
     }
   }
 
+  const healthStatuses = await Promise.all(
+    orderedBaseUrls.map(async (baseURL) => ({
+      baseURL,
+      isHealthy: await probeBackendHealth(baseURL),
+    }))
+  );
+  const healthyMatch = healthStatuses.find((item) => item.isHealthy);
+  if (healthyMatch) {
+    healthyBaseUrl = healthyMatch.baseURL;
+  }
+
+  const healthSummary = healthyMatch
+    ? `Health endpoint is reachable at ${healthyMatch.baseURL}, but the request still failed.`
+    : "No backend candidate responded to /health.";
+
   throw new Error(
-    `${lastError?.message || "Network Error"} | Tried: ${attempted.join(" , ")}`
+    `${lastError?.message || "Network Error"} | ${healthSummary} | Tried: ${attempted.join(" , ")}`
   );
 };
 
@@ -122,6 +161,21 @@ export const setAuthToken = (token) => {
 
 export const addExpense = async (payload) =>
   runWithFallback((client) => client.post("/add-expense", payload, withAuthConfig()));
+
+export const updateExpense = async (expenseId, payload) =>
+  runWithFallback((client) =>
+    client.put(`/update-expense/${expenseId}`, payload, withAuthConfig())
+  );
+
+export const duplicateExpense = async (expenseId, payload) =>
+  runWithFallback((client) =>
+    client.post(`/duplicate-expense/${expenseId}`, payload, withAuthConfig())
+  );
+
+export const splitExpense = async (expenseId, payload) =>
+  runWithFallback((client) =>
+    client.post(`/split-expense/${expenseId}`, payload, withAuthConfig())
+  );
 
 export const deleteExpense = async (expenseId, userId) =>
   runWithFallback((client) =>
@@ -139,6 +193,64 @@ export const setBudget = async (payload) =>
 
 export const getBudget = async (userId) =>
   runWithFallback((client) => client.get(`/get-budget/${userId}`, withAuthConfig()));
+
+export const createRecurringExpense = async (payload) =>
+  runWithFallback((client) =>
+    client.post("/recurring-expenses", payload, withAuthConfig())
+  );
+
+export const getRecurringExpenses = async (userId) =>
+  runWithFallback((client) =>
+    client.get(`/recurring-expenses/${userId}`, withAuthConfig())
+  );
+
+export const updateRecurringExpense = async (recurringId, payload) =>
+  runWithFallback((client) =>
+    client.patch(`/recurring-expenses/${recurringId}`, payload, withAuthConfig())
+  );
+
+export const deleteRecurringExpense = async (recurringId, userId) =>
+  runWithFallback((client) =>
+    client.delete(
+      `/recurring-expenses/${recurringId}`,
+      withAuthConfig({ data: { user_id: userId } })
+    )
+  );
+
+export const createSavingsGoal = async (payload) =>
+  runWithFallback((client) =>
+    client.post("/savings-goals", payload, withAuthConfig())
+  );
+
+export const getSavingsGoals = async (userId) =>
+  runWithFallback((client) =>
+    client.get(`/savings-goals/${userId}`, withAuthConfig())
+  );
+
+export const updateSavingsGoal = async (goalId, payload) =>
+  runWithFallback((client) =>
+    client.put(`/savings-goals/${goalId}`, payload, withAuthConfig())
+  );
+
+export const contributeToSavingsGoal = async (goalId, payload) =>
+  runWithFallback((client) =>
+    client.post(`/savings-goals/${goalId}/contribute`, payload, withAuthConfig())
+  );
+
+export const deleteSavingsGoal = async (goalId, userId) =>
+  runWithFallback((client) =>
+    client.delete(`/savings-goals/${goalId}`, withAuthConfig({ data: { user_id: userId } }))
+  );
+
+export const runWhatIfPlanner = async (payload) =>
+  runWithFallback((client) =>
+    client.post("/what-if-planner", payload, withAuthConfig())
+  );
+
+export const assistantChat = async (payload) =>
+  runWithFallback((client) =>
+    client.post("/assistant-chat", payload, withAuthConfig())
+  );
 
 export const requestOtp = async (payload) =>
   runWithFallback((client) => client.post("/auth/request-otp", payload));

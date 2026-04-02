@@ -28,6 +28,7 @@ class Settings(BaseSettings):
     otp_expiry_minutes: int = 5
     otp_secret: str = "change-this-secret"
     allow_dev_otp_preview: bool = True
+    session_expiry_days: int = 0
     google_login_mock_enabled: bool = True
     google_client_id: str = ""
 

@@ -16,17 +16,8 @@ import AnimatedScreen from "../components/AnimatedScreen";
 import ScreenContainer from "../components/ScreenContainer";
 import { useAuth } from "../context/AuthContext";
 import { addExpense, extractReceipt } from "../services/api";
-import {
-  ACCENT,
-  BORDER_COLOR,
-  CARD_BACKGROUND,
-  CARD_BACKGROUND_SOFT,
-  CURRENCY_SYMBOL,
-  TEXT_ON_ACCENT,
-  TEXT_PRIMARY,
-  TEXT_SECONDARY,
-  WARNING,
-} from "../utils/constants";
+import { CURRENCY_SYMBOL } from "../utils/constants";
+import { useAppTheme } from "../context/ThemeContext";
 
 const getFallbackMerchant = (lines = []) => {
   const raw = lines.find((line) => typeof line === "string" && line.trim().length > 2);
@@ -34,6 +25,9 @@ const getFallbackMerchant = (lines = []) => {
 };
 
 export default function ReceiptScannerScreen({ navigation }) {
+  const { colors } = useAppTheme();
+  const styles = React.useMemo(() => getStyles(colors), [colors]);
+
   const { user } = useAuth();
   const userId = user?.user_id || "demo_user_001";
 
@@ -137,11 +131,11 @@ export default function ReceiptScannerScreen({ navigation }) {
 
           <View style={styles.actionRow}>
             <Pressable style={styles.actionButton} onPress={() => launchPicker("camera")}>
-              <Ionicons name="camera-outline" size={18} color={TEXT_PRIMARY} />
+              <Ionicons name="camera-outline" size={18} color={colors.textPrimary} />
               <Text style={styles.actionButtonText}>Camera</Text>
             </Pressable>
             <Pressable style={styles.actionButton} onPress={() => launchPicker("gallery")}>
-              <Ionicons name="images-outline" size={18} color={TEXT_PRIMARY} />
+              <Ionicons name="images-outline" size={18} color={colors.textPrimary} />
               <Text style={styles.actionButtonText}>Gallery</Text>
             </Pressable>
           </View>
@@ -151,7 +145,7 @@ export default function ReceiptScannerScreen({ navigation }) {
               <Image source={{ uri: selectedAsset.uri }} style={styles.previewImage} />
             ) : (
               <View style={styles.emptyPreview}>
-                <Ionicons name="receipt-outline" size={28} color={TEXT_SECONDARY} />
+                <Ionicons name="receipt-outline" size={28} color={colors.textSecondary} />
                 <Text style={styles.emptyPreviewText}>Pick a receipt to start OCR</Text>
               </View>
             )}
@@ -218,18 +212,18 @@ export default function ReceiptScannerScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const getStyles = (colors) => StyleSheet.create({
   content: {
     padding: 18,
     paddingBottom: 32,
   },
   title: {
-    color: TEXT_PRIMARY,
+    color: colors.textPrimary,
     fontSize: 30,
     fontWeight: "800",
   },
   subtitle: {
-    color: TEXT_SECONDARY,
+    color: colors.textSecondary,
     marginTop: 5,
     marginBottom: 14,
     lineHeight: 20,
@@ -243,8 +237,8 @@ const styles = StyleSheet.create({
     flex: 1,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: BORDER_COLOR,
-    backgroundColor: CARD_BACKGROUND,
+    borderColor: colors.border,
+    backgroundColor: colors.card,
     paddingVertical: 11,
     flexDirection: "row",
     justifyContent: "center",
@@ -252,14 +246,14 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   actionButtonText: {
-    color: TEXT_PRIMARY,
+    color: colors.textPrimary,
     fontWeight: "700",
   },
   previewCard: {
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: BORDER_COLOR,
-    backgroundColor: CARD_BACKGROUND,
+    borderColor: colors.border,
+    backgroundColor: colors.card,
     overflow: "hidden",
     minHeight: 220,
     marginBottom: 12,
@@ -277,51 +271,51 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
   },
   emptyPreviewText: {
-    color: TEXT_SECONDARY,
+    color: colors.textSecondary,
     textAlign: "center",
   },
   infoCard: {
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: BORDER_COLOR,
-    backgroundColor: CARD_BACKGROUND_SOFT,
+    borderColor: colors.border,
+    backgroundColor: colors.cardSoft,
     padding: 14,
     marginBottom: 12,
   },
   infoTitle: {
-    color: TEXT_PRIMARY,
+    color: colors.textPrimary,
     fontWeight: "700",
     marginBottom: 4,
   },
   infoText: {
-    color: TEXT_SECONDARY,
+    color: colors.textSecondary,
   },
   errorCard: {
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: WARNING,
-    backgroundColor: CARD_BACKGROUND_SOFT,
+    borderColor: colors.warning,
+    backgroundColor: colors.cardSoft,
     padding: 14,
     marginBottom: 12,
   },
   errorTitle: {
-    color: TEXT_PRIMARY,
+    color: colors.textPrimary,
     fontWeight: "700",
     marginBottom: 4,
   },
   errorText: {
-    color: WARNING,
+    color: colors.warning,
     lineHeight: 18,
   },
   resultCard: {
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: BORDER_COLOR,
-    backgroundColor: CARD_BACKGROUND,
+    borderColor: colors.border,
+    backgroundColor: colors.card,
     padding: 14,
   },
   resultTitle: {
-    color: TEXT_PRIMARY,
+    color: colors.textPrimary,
     fontSize: 18,
     fontWeight: "800",
     marginBottom: 10,
@@ -332,26 +326,26 @@ const styles = StyleSheet.create({
     gap: 10,
     paddingVertical: 6,
     borderBottomWidth: 1,
-    borderBottomColor: BORDER_COLOR,
+    borderBottomColor: colors.border,
   },
   resultLabel: {
-    color: TEXT_SECONDARY,
+    color: colors.textSecondary,
     fontWeight: "600",
   },
   resultValue: {
-    color: TEXT_PRIMARY,
+    color: colors.textPrimary,
     fontWeight: "700",
     textAlign: "right",
     flex: 1,
   },
   linesTitle: {
-    color: TEXT_PRIMARY,
+    color: colors.textPrimary,
     fontWeight: "700",
     marginTop: 12,
     marginBottom: 8,
   },
   lineText: {
-    color: TEXT_SECONDARY,
+    color: colors.textSecondary,
     lineHeight: 18,
     marginBottom: 3,
   },
@@ -364,27 +358,27 @@ const styles = StyleSheet.create({
     flex: 1,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: BORDER_COLOR,
-    backgroundColor: CARD_BACKGROUND_SOFT,
+    borderColor: colors.border,
+    backgroundColor: colors.cardSoft,
     alignItems: "center",
     justifyContent: "center",
     paddingVertical: 11,
   },
   secondaryButtonText: {
-    color: TEXT_PRIMARY,
+    color: colors.textPrimary,
     fontWeight: "700",
     fontSize: 12,
   },
   primaryButton: {
     flex: 1,
     borderRadius: 10,
-    backgroundColor: ACCENT,
+    backgroundColor: colors.accent,
     alignItems: "center",
     justifyContent: "center",
     paddingVertical: 11,
   },
   primaryButtonText: {
-    color: TEXT_ON_ACCENT,
+    color: colors.textOnAccent,
     fontWeight: "800",
     fontSize: 12,
   },

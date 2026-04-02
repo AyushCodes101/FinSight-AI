@@ -118,6 +118,7 @@ def _detect_overspending(
             return {
                 "is_overspending": True,
                 "budget_limit": budget_limit,
+                "monthly_budget": budget_limit,
                 "current_spent": current_spent,
                 "utilization_percentage": utilization,
                 "message": "Current month spend has exceeded the configured budget.",
@@ -126,6 +127,7 @@ def _detect_overspending(
             return {
                 "is_overspending": False,
                 "budget_limit": budget_limit,
+                "monthly_budget": budget_limit,
                 "current_spent": current_spent,
                 "utilization_percentage": utilization,
                 "message": "You are close to your monthly budget limit.",
@@ -133,6 +135,7 @@ def _detect_overspending(
         return {
             "is_overspending": False,
             "budget_limit": budget_limit,
+            "monthly_budget": budget_limit,
             "current_spent": current_spent,
             "utilization_percentage": utilization,
             "message": "Spending is currently within your monthly budget.",
@@ -148,6 +151,7 @@ def _detect_overspending(
             return {
                 "is_overspending": True,
                 "budget_limit": round(baseline, 2),
+                "monthly_budget": round(baseline, 2),
                 "current_spent": round(current_month, 2),
                 "utilization_percentage": utilization,
                 "message": "Spending is significantly above your historical monthly average.",
@@ -161,10 +165,59 @@ def _detect_overspending(
     return {
         "is_overspending": bool(default_utilization and default_utilization > 100),
         "budget_limit": default_limit,
+        "monthly_budget": default_limit,
         "current_spent": current_spent,
         "utilization_percentage": default_utilization,
         "message": "No explicit budget found. Insights use default baseline budget.",
     }
+
+
+def _build_category_budget_health(
+    expenses: list[dict[str, Any]],
+    budget_document: dict[str, Any] | None,
+) -> list[dict[str, Any]]:
+    if not budget_document:
+        return []
+
+    raw_limits = budget_document.get("category_limits") or {}
+    if not isinstance(raw_limits, dict) or not raw_limits:
+        return []
+
+    now = datetime.now(UTC)
+    current_month = now.strftime("%Y-%m")
+    spent_by_category: dict[str, float] = defaultdict(float)
+
+    for expense in expenses:
+        expense_date = _to_datetime(expense.get("expense_date"))
+        if not expense_date or expense_date.strftime("%Y-%m") != current_month:
+            continue
+        category = str(expense.get("category", "others"))
+        spent_by_category[category] += _safe_amount(expense.get("amount"))
+
+    health_rows: list[dict[str, Any]] = []
+    for category, budget_limit in raw_limits.items():
+        safe_limit = float(budget_limit or 0)
+        if safe_limit <= 0:
+            continue
+        spent = round(spent_by_category.get(category, 0.0), 2)
+        utilization = round((spent / safe_limit) * 100.0, 2)
+        status = "healthy"
+        if utilization >= 100:
+            status = "critical"
+        elif utilization >= 85:
+            status = "watch"
+        health_rows.append(
+            {
+                "category": str(category),
+                "spent": spent,
+                "budget_limit": round(safe_limit, 2),
+                "utilization_percentage": utilization,
+                "status": status,
+            }
+        )
+
+    health_rows.sort(key=lambda item: item["utilization_percentage"], reverse=True)
+    return health_rows
 
 
 def _build_recommendations(
@@ -270,6 +323,7 @@ def generate_spending_insights(
     category_breakdown = _build_category_breakdown(expenses, total_spent)
     monthly_trends = _build_monthly_trends(expenses)
     overspending = _detect_overspending(expenses, budget_document)
+    category_budget_health = _build_category_budget_health(expenses, budget_document)
     recommendations = _build_recommendations(overspending, category_breakdown, monthly_trends)
     predictive_analysis = _build_predictive_analysis(
         expenses=expenses,
@@ -284,6 +338,7 @@ def generate_spending_insights(
         "expense_count": len(expenses),
         "overspending": overspending,
         "category_breakdown": category_breakdown,
+        "category_budget_health": category_budget_health,
         "monthly_trends": monthly_trends,
         "predictive_analysis": predictive_analysis,
         "recommendations": recommendations,
@@ -292,4 +347,3 @@ def generate_spending_insights(
         "ai_risk_level": "unknown",
         "generated_at": datetime.now(UTC),
     }
-

@@ -1,15 +1,12 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 
-import {
-  BORDER_COLOR,
-  CARD_BACKGROUND,
-  CARD_BACKGROUND_SOFT,
-  TEXT_PRIMARY,
-  TEXT_SECONDARY,
-} from "../utils/constants";
+import { useAppTheme } from "../context/ThemeContext";
 
 export default function InsightCard({ title, children }) {
+  const { colors } = useAppTheme();
+  const styles = React.useMemo(() => getStyles(colors), [colors]);
+
   return (
     <View style={styles.card}>
       <Text style={styles.title}>{title}</Text>
@@ -18,26 +15,26 @@ export default function InsightCard({ title, children }) {
   );
 }
 
-const styles = StyleSheet.create({
+const getStyles = (colors) => StyleSheet.create({
   card: {
-    backgroundColor: CARD_BACKGROUND,
+    backgroundColor: colors.card,
     borderRadius: 14,
     padding: 14,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: BORDER_COLOR,
+    borderColor: colors.border,
   },
   title: {
-    color: TEXT_PRIMARY,
+    color: colors.textPrimary,
     fontSize: 16,
     fontWeight: "700",
     marginBottom: 8,
     letterSpacing: 0.2,
   },
   body: {
-    color: TEXT_SECONDARY,
+    color: colors.textSecondary,
     lineHeight: 20,
-    backgroundColor: CARD_BACKGROUND_SOFT,
+    backgroundColor: colors.cardSoft,
     borderRadius: 10,
     padding: 10,
   },

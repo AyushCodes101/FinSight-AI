@@ -2,39 +2,56 @@ import React from "react";
 import { NavigationContainer, DefaultTheme } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
+import { createNativeStackNavigator } from "@react-navigation/native-stack";
 
 import AddExpenseScreen from "../screens/AddExpenseScreen";
 import DashboardScreen from "../screens/DashboardScreen";
 import InsightsScreen from "../screens/InsightsScreen";
+import PlannerScreen from "../screens/PlannerScreen";
 import ProfileScreen from "../screens/ProfileScreen";
+import SettingsScreen from "../screens/SettingsScreen";
 import ReceiptScannerScreen from "../screens/ReceiptScannerScreen";
-import {
-  ACCENT,
-  BORDER_COLOR,
-  CARD_BACKGROUND,
-  SCREEN_BACKGROUND,
-  SCREEN_BACKGROUND_ALT,
-  TEXT_PRIMARY,
-  TEXT_SECONDARY,
-} from "../utils/constants";
+import { useAppTheme } from "../context/ThemeContext";
 
 const Tab = createBottomTabNavigator();
 
-const navigationTheme = {
-  ...DefaultTheme,
-  colors: {
-    ...DefaultTheme.colors,
-    primary: ACCENT,
-    card: SCREEN_BACKGROUND_ALT,
-    text: TEXT_PRIMARY,
-    background: SCREEN_BACKGROUND,
-    border: BORDER_COLOR,
-  },
-};
+const ProfileStack = createNativeStackNavigator();
+
+function ProfileStackScreen() {
+  const { colors } = useAppTheme();
+  return (
+    <ProfileStack.Navigator
+      screenOptions={{
+        headerStyle: { backgroundColor: colors.backgroundAlt },
+        headerShadowVisible: true,
+        headerTitleStyle: { fontWeight: "700", color: colors.textPrimary },
+        headerTintColor: colors.textPrimary,
+        contentStyle: { backgroundColor: colors.background },
+      }}
+    >
+      <ProfileStack.Screen name="ProfileMain" component={ProfileScreen} options={{ title: "Profile" }} />
+      <ProfileStack.Screen name="Settings" component={SettingsScreen} options={{ title: "Settings" }} />
+    </ProfileStack.Navigator>
+  );
+}
 
 export default function AppNavigator() {
+  const { colors } = useAppTheme();
+
+  const navigationTheme = {
+    ...DefaultTheme,
+    colors: {
+      ...DefaultTheme.colors,
+      primary: colors.accent,
+      card: colors.backgroundAlt,
+      text: colors.textPrimary,
+      background: colors.background,
+      border: colors.border,
+    },
+  };
+
   const getTabIcon = (routeName, focused, size) => {
-    const color = focused ? ACCENT : TEXT_SECONDARY;
+    const color = focused ? colors.accent : colors.textSecondary;
     switch (routeName) {
       case "Dashboard":
         return <Ionicons name={focused ? "grid" : "grid-outline"} size={size} color={color} />;
@@ -42,6 +59,8 @@ export default function AppNavigator() {
         return <Ionicons name={focused ? "add-circle" : "add-circle-outline"} size={size} color={color} />;
       case "ReceiptOCR":
         return <Ionicons name={focused ? "receipt" : "receipt-outline"} size={size} color={color} />;
+      case "Planner":
+        return <Ionicons name={focused ? "options" : "options-outline"} size={size} color={color} />;
       case "Insights":
         return <Ionicons name={focused ? "sparkles" : "sparkles-outline"} size={size} color={color} />;
       case "Profile":
@@ -56,25 +75,29 @@ export default function AppNavigator() {
       <Tab.Navigator
         initialRouteName="Dashboard"
         screenOptions={({ route }) => ({
-          headerStyle: { backgroundColor: SCREEN_BACKGROUND_ALT },
+          headerStyle: { backgroundColor: colors.backgroundAlt },
           headerShadowVisible: true,
-          headerTitleStyle: { fontWeight: "700", color: TEXT_PRIMARY },
-          headerTintColor: TEXT_PRIMARY,
+          headerTitleStyle: { fontWeight: "700", color: colors.textPrimary },
+          headerTintColor: colors.textPrimary,
           tabBarStyle: {
-            backgroundColor: CARD_BACKGROUND,
-            borderTopColor: BORDER_COLOR,
+            backgroundColor: colors.card,
+            borderTopColor: colors.border,
             borderTopWidth: 1,
-            height: 66,
+            height: 70,
             paddingTop: 7,
-            paddingBottom: 7,
+            paddingBottom: 9,
+            marginHorizontal: 10,
+            marginBottom: 8,
+            borderRadius: 16,
+            position: "absolute",
           },
           tabBarLabelStyle: {
             fontSize: 11,
             fontWeight: "700",
           },
-          tabBarActiveTintColor: ACCENT,
-          tabBarInactiveTintColor: TEXT_SECONDARY,
-          sceneStyle: { backgroundColor: SCREEN_BACKGROUND },
+          tabBarActiveTintColor: colors.accent,
+          tabBarInactiveTintColor: colors.textSecondary,
+          sceneStyle: { backgroundColor: colors.background },
           tabBarIcon: ({ focused, size }) => getTabIcon(route.name, focused, size),
         })}
       >
@@ -89,9 +112,17 @@ export default function AppNavigator() {
           options={{ title: "Add Expense", tabBarLabel: "Add" }}
         />
         <Tab.Screen
+          name="Planner"
+          component={PlannerScreen}
+          options={{ title: "Planner Studio", tabBarLabel: "Planner" }}
+        />
+        <Tab.Screen
           name="ReceiptOCR"
           component={ReceiptScannerScreen}
-          options={{ title: "Receipt Reader", tabBarLabel: "Receipt" }}
+          options={{
+            title: "Receipt Reader",
+            tabBarItemStyle: { display: "none" },
+          }}
         />
         <Tab.Screen
           name="Insights"
@@ -100,8 +131,8 @@ export default function AppNavigator() {
         />
         <Tab.Screen
           name="Profile"
-          component={ProfileScreen}
-          options={{ title: "Profile" }}
+          component={ProfileStackScreen}
+          options={{ title: "Profile", headerShown: false }}
         />
       </Tab.Navigator>
     </NavigationContainer>

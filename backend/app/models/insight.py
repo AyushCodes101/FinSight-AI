@@ -6,6 +6,7 @@ from pydantic import BaseModel
 class OverspendingInsight(BaseModel):
     is_overspending: bool
     budget_limit: float | None = None
+    monthly_budget: float | None = None
     current_spent: float
     utilization_percentage: float | None = None
     message: str
@@ -34,6 +35,14 @@ class PredictiveAnalysis(BaseModel):
     rationale: str
 
 
+class CategoryBudgetHealth(BaseModel):
+    category: str
+    spent: float
+    budget_limit: float
+    utilization_percentage: float
+    status: str
+
+
 class InsightResponse(BaseModel):
     user_id: str
     total_spent: float
@@ -41,6 +50,7 @@ class InsightResponse(BaseModel):
     expense_count: int
     overspending: OverspendingInsight
     category_breakdown: list[CategoryBreakdown]
+    category_budget_health: list[CategoryBudgetHealth]
     monthly_trends: list[MonthlyTrend]
     predictive_analysis: PredictiveAnalysis
     recommendations: list[str]

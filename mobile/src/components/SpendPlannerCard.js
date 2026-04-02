@@ -1,19 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from "react-native";
 
-import {
-  ACCENT,
-  BORDER_COLOR,
-  CARD_BACKGROUND,
-  CARD_BACKGROUND_SOFT,
-  CURRENCY_SYMBOL,
-  DANGER,
-  SUCCESS,
-  TEXT_ON_ACCENT,
-  TEXT_PRIMARY,
-  TEXT_SECONDARY,
-  WARNING,
-} from "../utils/constants";
+import { CURRENCY_SYMBOL } from "../utils/constants";
+import { useAppTheme } from "../context/ThemeContext";
 
 const NO_SPEND_OPTIONS = [2, 4, 6, 8];
 const IMPULSE_CUT_OPTIONS = [5, 10, 15, 20, 30];
@@ -22,14 +11,14 @@ const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
 const formatAmount = (value) => `${CURRENCY_SYMBOL} ${Number(value || 0).toFixed(2)}`;
 
-const getToneColor = (utilization) => {
+const getToneColor = (utilization, colors) => {
   if (utilization >= 100) {
-    return DANGER;
+    return colors.danger;
   }
   if (utilization >= 85) {
-    return WARNING;
+    return colors.warning;
   }
-  return SUCCESS;
+  return colors.success;
 };
 
 export default function SpendPlannerCard({
@@ -37,6 +26,9 @@ export default function SpendPlannerCard({
   currentSpend = 0,
   projectedMonthEnd = 0,
 }) {
+  const { colors } = useAppTheme();
+  const styles = React.useMemo(() => getStyles(colors), [colors]);
+
   const baselineProjection = useMemo(
     () => Math.max(Number(currentSpend || 0), Number(projectedMonthEnd || 0)),
     [currentSpend, projectedMonthEnd]
@@ -80,7 +72,7 @@ export default function SpendPlannerCard({
     };
   }, [baselineProjection, currentSpend, dailyCap, impulseCut, monthlyBudget, noSpendDays]);
 
-  const toneColor = getToneColor(planStats.utilization);
+  const toneColor = getToneColor(planStats.utilization, colors);
   const fillProgress = Math.max(0, Math.min(1, planStats.utilization / 100));
   const progressValue = useRef(new Animated.Value(fillProgress)).current;
 
@@ -197,11 +189,11 @@ export default function SpendPlannerCard({
   );
 }
 
-const styles = StyleSheet.create({
+const getStyles = (colors) => StyleSheet.create({
   card: {
-    backgroundColor: CARD_BACKGROUND,
+    backgroundColor: colors.card,
     borderWidth: 1,
-    borderColor: BORDER_COLOR,
+    borderColor: colors.border,
     borderRadius: 16,
     padding: 14,
     marginBottom: 16,
@@ -212,7 +204,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   title: {
-    color: TEXT_PRIMARY,
+    color: colors.textPrimary,
     fontSize: 16,
     fontWeight: "700",
   },
@@ -220,10 +212,10 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     paddingHorizontal: 10,
     paddingVertical: 4,
-    backgroundColor: ACCENT,
+    backgroundColor: colors.accent,
   },
   badgeText: {
-    color: TEXT_ON_ACCENT,
+    color: colors.textOnAccent,
     fontSize: 11,
     fontWeight: "800",
     letterSpacing: 0.3,
@@ -231,7 +223,7 @@ const styles = StyleSheet.create({
   subtitle: {
     marginTop: 8,
     marginBottom: 12,
-    color: TEXT_SECONDARY,
+    color: colors.textSecondary,
     lineHeight: 19,
   },
   metricsRow: {
@@ -242,23 +234,23 @@ const styles = StyleSheet.create({
   metricItem: {
     flex: 1,
     borderWidth: 1,
-    borderColor: BORDER_COLOR,
+    borderColor: colors.border,
     borderRadius: 11,
-    backgroundColor: CARD_BACKGROUND_SOFT,
+    backgroundColor: colors.cardSoft,
     padding: 10,
   },
   metricLabel: {
-    color: TEXT_SECONDARY,
+    color: colors.textSecondary,
     fontSize: 12,
   },
   metricValue: {
     marginTop: 4,
-    color: TEXT_PRIMARY,
+    color: colors.textPrimary,
     fontSize: 15,
     fontWeight: "800",
   },
   controlLabel: {
-    color: TEXT_PRIMARY,
+    color: colors.textPrimary,
     fontWeight: "700",
     fontSize: 13,
     marginBottom: 8,
@@ -272,28 +264,28 @@ const styles = StyleSheet.create({
   chip: {
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: BORDER_COLOR,
-    backgroundColor: CARD_BACKGROUND_SOFT,
+    borderColor: colors.border,
+    backgroundColor: colors.cardSoft,
     paddingHorizontal: 11,
     paddingVertical: 7,
   },
   chipSelected: {
-    borderColor: ACCENT,
+    borderColor: colors.accent,
     backgroundColor: "rgba(91,60,248,0.22)",
   },
   chipText: {
-    color: TEXT_SECONDARY,
+    color: colors.textSecondary,
     fontSize: 12,
     fontWeight: "700",
   },
   chipTextSelected: {
-    color: TEXT_PRIMARY,
+    color: colors.textPrimary,
   },
   stepperRow: {
     borderWidth: 1,
-    borderColor: BORDER_COLOR,
+    borderColor: colors.border,
     borderRadius: 12,
-    backgroundColor: CARD_BACKGROUND_SOFT,
+    backgroundColor: colors.cardSoft,
     paddingHorizontal: 8,
     paddingVertical: 6,
     marginBottom: 12,
@@ -306,27 +298,27 @@ const styles = StyleSheet.create({
     height: 34,
     borderRadius: 17,
     borderWidth: 1,
-    borderColor: BORDER_COLOR,
+    borderColor: colors.border,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: CARD_BACKGROUND,
+    backgroundColor: colors.card,
   },
   stepperButtonText: {
-    color: TEXT_PRIMARY,
+    color: colors.textPrimary,
     fontSize: 21,
     marginTop: -1,
     fontWeight: "700",
   },
   stepperValue: {
-    color: TEXT_PRIMARY,
+    color: colors.textPrimary,
     fontSize: 15,
     fontWeight: "800",
   },
   budgetHealthWrap: {
     borderWidth: 1,
-    borderColor: BORDER_COLOR,
+    borderColor: colors.border,
     borderRadius: 12,
-    backgroundColor: CARD_BACKGROUND_SOFT,
+    backgroundColor: colors.cardSoft,
     padding: 10,
   },
   rowBetween: {
@@ -335,7 +327,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   healthTitle: {
-    color: TEXT_PRIMARY,
+    color: colors.textPrimary,
     fontWeight: "700",
     fontSize: 13,
   },
@@ -355,7 +347,7 @@ const styles = StyleSheet.create({
   },
   healthHint: {
     marginTop: 8,
-    color: TEXT_SECONDARY,
+    color: colors.textSecondary,
     fontSize: 12,
     lineHeight: 18,
   },

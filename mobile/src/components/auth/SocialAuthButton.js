@@ -1,11 +1,7 @@
 import React from "react";
 import { Pressable, StyleSheet, Text } from "react-native";
 
-import {
-  BORDER_COLOR,
-  CARD_BACKGROUND_SOFT,
-  TEXT_PRIMARY,
-} from "../../utils/constants";
+import { useAppTheme } from "../../context/ThemeContext";
 
 export default function SocialAuthButton({
   icon,
@@ -13,6 +9,9 @@ export default function SocialAuthButton({
   disabled = false,
   onPress,
 }) {
+  const { colors } = useAppTheme();
+  const styles = React.useMemo(() => getStyles(colors), [colors]);
+
   return (
     <Pressable
       style={[styles.button, disabled && styles.disabled]}
@@ -25,13 +24,13 @@ export default function SocialAuthButton({
   );
 }
 
-const styles = StyleSheet.create({
+const getStyles = (colors) => StyleSheet.create({
   button: {
     flex: 1,
     borderWidth: 1,
-    borderColor: BORDER_COLOR,
+    borderColor: colors.border,
     borderRadius: 12,
-    backgroundColor: CARD_BACKGROUND_SOFT,
+    backgroundColor: colors.cardSoft,
     paddingVertical: 11,
     alignItems: "center",
     justifyContent: "center",
@@ -42,7 +41,7 @@ const styles = StyleSheet.create({
     opacity: 0.5,
   },
   label: {
-    color: TEXT_PRIMARY,
+    color: colors.textPrimary,
     fontWeight: "600",
     fontSize: 12,
   },

@@ -1,18 +1,21 @@
 import React from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 
-import { ACCENT, TEXT_SECONDARY } from "../utils/constants";
+import { useAppTheme } from "../context/ThemeContext";
 
 export default function LoadingState({ message = "Loading..." }) {
+  const { colors } = useAppTheme();
+  const styles = React.useMemo(() => getStyles(colors), [colors]);
+
   return (
     <View style={styles.container}>
-      <ActivityIndicator size="large" color={ACCENT} />
+      <ActivityIndicator size="large" color={colors.accent} />
       <Text style={styles.message}>{message}</Text>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const getStyles = (colors) => StyleSheet.create({
   container: {
     flex: 1,
     alignItems: "center",
@@ -22,6 +25,6 @@ const styles = StyleSheet.create({
   message: {
     marginTop: 12,
     fontSize: 14,
-    color: TEXT_SECONDARY,
+    color: colors.textSecondary,
   },
 });

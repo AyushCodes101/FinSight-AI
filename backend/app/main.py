@@ -8,7 +8,10 @@ from app.config.database import ensure_indexes, ping_database
 from app.config.settings import settings
 from app.routes.auth_routes import router as auth_router
 from app.routes.expense_routes import router as expense_router
+from app.routes.goal_routes import router as goal_router
 from app.routes.ocr_routes import router as ocr_router
+from app.routes.planner_routes import router as planner_router
+from app.routes.recurring_routes import router as recurring_router
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -40,6 +43,9 @@ app.add_middleware(
 )
 
 app.include_router(expense_router)
+app.include_router(recurring_router)
+app.include_router(goal_router)
+app.include_router(planner_router)
 app.include_router(ocr_router)
 app.include_router(auth_router)
 

@@ -6,6 +6,7 @@ import LoadingState from "./src/components/LoadingState";
 import ScreenContainer from "./src/components/ScreenContainer";
 import { AuthProvider, useAuth } from "./src/context/AuthContext";
 import AuthNavigator from "./src/navigation/AuthNavigator";
+import { ThemeProvider, useAppTheme } from "./src/context/ThemeContext";
 
 function RootContent() {
   const { isAuthenticated, authReady } = useAuth();
@@ -23,9 +24,16 @@ function RootContent() {
 
 export default function App() {
   return (
-    <AuthProvider>
-      <StatusBar style="light" />
-      <RootContent />
-    </AuthProvider>
+    <ThemeProvider>
+      <AuthProvider>
+        <ThemeAwareStatusBar />
+        <RootContent />
+      </AuthProvider>
+    </ThemeProvider>
   );
+}
+
+function ThemeAwareStatusBar() {
+  const { isDark } = useAppTheme();
+  return <StatusBar style={isDark ? "light" : "dark"} />;
 }

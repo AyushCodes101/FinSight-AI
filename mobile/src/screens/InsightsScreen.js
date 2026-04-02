@@ -16,31 +16,24 @@ import LoadingState from "../components/LoadingState";
 import ScreenContainer from "../components/ScreenContainer";
 import { useAuth } from "../context/AuthContext";
 import { getBudget, getInsights } from "../services/api";
-import {
-  ACCENT,
-  BORDER_COLOR,
-  CARD_BACKGROUND_SOFT,
-  CURRENCY_SYMBOL,
-  DANGER,
-  SUCCESS,
-  TEXT_ON_ACCENT,
-  TEXT_PRIMARY,
-  TEXT_SECONDARY,
-  WARNING,
-} from "../utils/constants";
+import { CURRENCY_SYMBOL } from "../utils/constants";
+import { useAppTheme } from "../context/ThemeContext";
 
-const getOverspendingTone = (insights) => {
+const getOverspendingTone = (insights, colors) => {
   const utilization = Number(insights?.overspending?.utilization_percentage || 0);
   if (utilization >= 100) {
-    return { label: "Critical", color: DANGER };
+    return { label: "Critical", color: colors.danger };
   }
   if (utilization >= 80) {
-    return { label: "Watch", color: WARNING };
+    return { label: "Watch", color: colors.warning };
   }
-  return { label: "Healthy", color: SUCCESS };
+  return { label: "Healthy", color: colors.success };
 };
 
 export default function InsightsScreen() {
+  const { colors } = useAppTheme();
+  const styles = React.useMemo(() => getStyles(colors), [colors]);
+
   const { user } = useAuth();
   const userId = user?.user_id || "demo_user_001";
 
@@ -79,10 +72,10 @@ export default function InsightsScreen() {
     }, [loadInsights])
   );
 
-  const overspendingTone = useMemo(() => getOverspendingTone(insights), [insights]);
+  const overspendingTone = useMemo(() => getOverspendingTone(insights, colors), [insights, colors]);
   const thisMonthSpent = Number(insights?.monthly_spent || 0);
   const thisMonthSavings = monthlySalary - thisMonthSpent;
-  const savingsColor = thisMonthSavings >= 0 ? SUCCESS : DANGER;
+  const savingsColor = thisMonthSavings >= 0 ? colors.success : colors.danger;
 
   if (loading) {
     return (
@@ -105,7 +98,7 @@ export default function InsightsScreen() {
       <AnimatedScreen>
         <ScrollView
           contentContainerStyle={styles.content}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => loadInsights(true)} tintColor={ACCENT} />}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => loadInsights(true)} tintColor={colors.accent} />}
         >
           <Text style={styles.title}>AI Insights</Text>
           <Text style={styles.subtitle}>Spending diagnosis, month trends, and recommendations tuned to your behavior.</Text>
@@ -247,18 +240,18 @@ export default function InsightsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const getStyles = (colors) => StyleSheet.create({
   content: {
     padding: 18,
     paddingBottom: 28,
   },
   title: {
-    color: TEXT_PRIMARY,
+    color: colors.textPrimary,
     fontSize: 30,
     fontWeight: "800",
   },
   subtitle: {
-    color: TEXT_SECONDARY,
+    color: colors.textSecondary,
     marginTop: 4,
     marginBottom: 14,
     lineHeight: 20,
@@ -271,17 +264,17 @@ const styles = StyleSheet.create({
     flex: 1,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: BORDER_COLOR,
+    borderColor: colors.border,
     padding: 12,
-    backgroundColor: CARD_BACKGROUND_SOFT,
+    backgroundColor: colors.cardSoft,
   },
   snapshotLabel: {
-    color: TEXT_SECONDARY,
+    color: colors.textSecondary,
     fontSize: 12,
   },
   snapshotValue: {
     marginTop: 6,
-    color: TEXT_PRIMARY,
+    color: colors.textPrimary,
     fontSize: 18,
     fontWeight: "800",
   },
@@ -290,7 +283,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
     paddingVertical: 8,
-    borderBottomColor: BORDER_COLOR,
+    borderBottomColor: colors.border,
     borderBottomWidth: 1,
   },
   salaryRowLast: {
@@ -314,13 +307,13 @@ const styles = StyleSheet.create({
     fontSize: 11,
   },
   bodyText: {
-    color: TEXT_SECONDARY,
+    color: colors.textSecondary,
     lineHeight: 20,
     flex: 1,
   },
   bodyMeta: {
     marginTop: 8,
-    color: ACCENT,
+    color: colors.accent,
     fontWeight: "700",
   },
   row: {
@@ -328,15 +321,15 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
     paddingVertical: 8,
-    borderBottomColor: BORDER_COLOR,
+    borderBottomColor: colors.border,
     borderBottomWidth: 1,
   },
   rowLabel: {
-    color: TEXT_PRIMARY,
+    color: colors.textPrimary,
     fontWeight: "700",
   },
   rowValue: {
-    color: TEXT_PRIMARY,
+    color: colors.textPrimary,
     fontWeight: "700",
     textAlign: "right",
   },
@@ -344,7 +337,7 @@ const styles = StyleSheet.create({
     alignItems: "flex-end",
   },
   rowHint: {
-    color: TEXT_SECONDARY,
+    color: colors.textSecondary,
     fontSize: 12,
     marginTop: 2,
   },
@@ -355,12 +348,12 @@ const styles = StyleSheet.create({
   },
   recommendationBullet: {
     width: 22,
-    color: ACCENT,
+    color: colors.accent,
     fontWeight: "800",
   },
   recommendationText: {
     flex: 1,
-    color: TEXT_SECONDARY,
+    color: colors.textSecondary,
     lineHeight: 20,
   },
   refreshButton: {
@@ -368,10 +361,10 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     paddingVertical: 12,
     alignItems: "center",
-    backgroundColor: ACCENT,
+    backgroundColor: colors.accent,
   },
   refreshButtonText: {
-    color: TEXT_ON_ACCENT,
+    color: colors.textOnAccent,
     fontWeight: "800",
   },
 });

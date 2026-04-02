@@ -1,13 +1,7 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
-import {
-  BORDER_COLOR,
-  CARD_BACKGROUND,
-  CARD_BACKGROUND_SOFT,
-  TEXT_PRIMARY,
-  TEXT_SECONDARY,
-} from "../utils/constants";
+import { useAppTheme } from "../context/ThemeContext";
 
 export default function ErrorState({
   title = "Something went wrong",
@@ -15,6 +9,9 @@ export default function ErrorState({
   onRetry,
   buttonLabel = "Try Again",
 }) {
+  const { colors } = useAppTheme();
+  const styles = React.useMemo(() => getStyles(colors), [colors]);
+
   return (
     <View style={styles.container}>
       <Text style={styles.title}>{title}</Text>
@@ -28,38 +25,38 @@ export default function ErrorState({
   );
 }
 
-const styles = StyleSheet.create({
+const getStyles = (colors) => StyleSheet.create({
   container: {
     margin: 18,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: BORDER_COLOR,
-    backgroundColor: CARD_BACKGROUND,
+    borderColor: colors.border,
+    backgroundColor: colors.card,
     padding: 18,
     alignItems: "center",
     gap: 10,
   },
   title: {
-    color: TEXT_PRIMARY,
+    color: colors.textPrimary,
     fontSize: 16,
     fontWeight: "700",
   },
   message: {
-    color: TEXT_SECONDARY,
+    color: colors.textSecondary,
     textAlign: "center",
     lineHeight: 20,
   },
   button: {
     marginTop: 4,
     borderRadius: 10,
-    backgroundColor: CARD_BACKGROUND_SOFT,
+    backgroundColor: colors.cardSoft,
     paddingVertical: 10,
     paddingHorizontal: 18,
-    borderColor: BORDER_COLOR,
+    borderColor: colors.border,
     borderWidth: 1,
   },
   buttonText: {
-    color: TEXT_PRIMARY,
+    color: colors.textPrimary,
     fontWeight: "700",
   },
 });

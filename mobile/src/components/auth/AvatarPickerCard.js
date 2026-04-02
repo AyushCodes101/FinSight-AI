@@ -2,15 +2,12 @@ import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 
-import {
-  ACCENT,
-  BORDER_COLOR,
-  CARD_BACKGROUND_SOFT,
-  TEXT_PRIMARY,
-  TEXT_SECONDARY,
-} from "../../utils/constants";
+import { useAppTheme } from "../../context/ThemeContext";
 
 export default function AvatarPickerCard({ avatarUri, onPick, onClear, disabled = false }) {
+  const { colors } = useAppTheme();
+  const styles = React.useMemo(() => getStyles(colors), [colors]);
+
   return (
     <View style={styles.wrapper}>
       <Text style={styles.label}>Profile Photo (optional)</Text>
@@ -23,7 +20,7 @@ export default function AvatarPickerCard({ avatarUri, onPick, onClear, disabled 
           {avatarUri ? (
             <Image source={{ uri: avatarUri }} style={styles.avatarImage} />
           ) : (
-            <Ionicons name="person-add-outline" size={20} color={TEXT_SECONDARY} />
+            <Ionicons name="person-add-outline" size={20} color={colors.textSecondary} />
           )}
         </Pressable>
         <View style={styles.actionColumn}>
@@ -49,12 +46,12 @@ export default function AvatarPickerCard({ avatarUri, onPick, onClear, disabled 
   );
 }
 
-const styles = StyleSheet.create({
+const getStyles = (colors) => StyleSheet.create({
   wrapper: {
     marginBottom: 12,
   },
   label: {
-    color: TEXT_PRIMARY,
+    color: colors.textPrimary,
     fontSize: 12,
     marginBottom: 8,
     fontWeight: "600",
@@ -69,8 +66,8 @@ const styles = StyleSheet.create({
     height: 58,
     borderRadius: 29,
     borderWidth: 1,
-    borderColor: BORDER_COLOR,
-    backgroundColor: CARD_BACKGROUND_SOFT,
+    borderColor: colors.border,
+    backgroundColor: colors.cardSoft,
     alignItems: "center",
     justifyContent: "center",
     overflow: "hidden",
@@ -86,13 +83,13 @@ const styles = StyleSheet.create({
   pickButton: {
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: BORDER_COLOR,
-    backgroundColor: CARD_BACKGROUND_SOFT,
+    borderColor: colors.border,
+    backgroundColor: colors.cardSoft,
     paddingVertical: 9,
     alignItems: "center",
   },
   pickButtonText: {
-    color: ACCENT,
+    color: colors.accent,
     fontWeight: "700",
     fontSize: 12,
   },
@@ -101,11 +98,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 2,
   },
   clearButtonText: {
-    color: TEXT_SECONDARY,
+    color: colors.textSecondary,
     fontSize: 12,
   },
   hint: {
-    color: TEXT_SECONDARY,
+    color: colors.textSecondary,
     fontSize: 11,
     lineHeight: 16,
   },

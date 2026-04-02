@@ -14,18 +14,8 @@ import {
 import AnimatedScreen from "../components/AnimatedScreen";
 import ScreenContainer from "../components/ScreenContainer";
 import { useAuth } from "../context/AuthContext";
-import {
-  ACCENT,
-  ACCENT_STRONG,
-  APP_NAME,
-  BORDER_COLOR,
-  CARD_BACKGROUND,
-  CARD_BACKGROUND_SOFT,
-  TEXT_ON_ACCENT,
-  TEXT_PRIMARY,
-  TEXT_SECONDARY,
-  WARNING,
-} from "../utils/constants";
+import { APP_NAME } from "../utils/constants";
+import { useAppTheme } from "../context/ThemeContext";
 
 const APP_LOGO = require("../../assets/images/icon.png");
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -50,6 +40,8 @@ const detectChannel = (value = "") => {
 export default function LoginScreen({ navigation }) {
   const { authLoading, otpSession, startOtpLogin, completeOtpLogin, continueWithGoogle } =
     useAuth();
+  const { colors } = useAppTheme();
+  const styles = React.useMemo(() => getStyles(colors), [colors]);
 
   const [identifier, setIdentifier] = useState("");
   const [otpInput, setOtpInput] = useState("");
@@ -259,7 +251,7 @@ export default function LoginScreen({ navigation }) {
       <Modal transparent visible={warningVisible} animationType="fade">
         <View style={styles.warningOverlay}>
           <View style={styles.warningCard}>
-            <Ionicons name="warning-outline" size={30} color={WARNING} />
+            <Ionicons name="warning-outline" size={30} color={colors.warning} />
             <Text style={styles.warningTitle}>Not Registered</Text>
             <Text style={styles.warningText}>{warningMessage}</Text>
           </View>
@@ -269,7 +261,7 @@ export default function LoginScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const getStyles = (colors) => StyleSheet.create({
   content: {
     flexGrow: 1,
     justifyContent: "center",
@@ -288,7 +280,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   brandTitle: {
-    color: TEXT_PRIMARY,
+    color: colors.textPrimary,
     fontSize: 30,
     fontWeight: "900",
     letterSpacing: 0.4,
@@ -296,13 +288,18 @@ const styles = StyleSheet.create({
   card: {
     borderRadius: 22,
     borderWidth: 1,
-    borderColor: ACCENT_STRONG,
-    backgroundColor: CARD_BACKGROUND,
+    borderColor: colors.accentStrong,
+    backgroundColor: colors.card,
     paddingHorizontal: 14,
     paddingVertical: 16,
+    shadowColor: colors.textPrimary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 10,
+    elevation: 3,
   },
   heading: {
-    color: TEXT_PRIMARY,
+    color: colors.textPrimary,
     fontSize: 34,
     lineHeight: 38,
     fontWeight: "900",
@@ -311,28 +308,28 @@ const styles = StyleSheet.create({
   subheading: {
     marginTop: 8,
     marginBottom: 14,
-    color: TEXT_SECONDARY,
+    color: colors.textSecondary,
     textAlign: "center",
     lineHeight: 19,
   },
   input: {
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: BORDER_COLOR,
-    backgroundColor: CARD_BACKGROUND_SOFT,
-    color: TEXT_PRIMARY,
+    borderColor: colors.border,
+    backgroundColor: colors.cardSoft,
+    color: colors.textPrimary,
     paddingHorizontal: 14,
     paddingVertical: 12,
     marginBottom: 12,
   },
   primaryButton: {
     borderRadius: 12,
-    backgroundColor: ACCENT,
+    backgroundColor: colors.accent,
     paddingVertical: 12,
     alignItems: "center",
   },
   primaryButtonText: {
-    color: TEXT_ON_ACCENT,
+    color: colors.textOnAccent,
     fontWeight: "800",
     fontSize: 14,
   },
@@ -340,8 +337,8 @@ const styles = StyleSheet.create({
     marginTop: 10,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: BORDER_COLOR,
-    backgroundColor: CARD_BACKGROUND_SOFT,
+    borderColor: colors.border,
+    backgroundColor: colors.cardSoft,
     paddingVertical: 11,
     alignItems: "center",
     justifyContent: "center",
@@ -349,7 +346,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   googleButtonText: {
-    color: TEXT_PRIMARY,
+    color: colors.textPrimary,
     fontWeight: "700",
     fontSize: 13,
   },
@@ -357,7 +354,7 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
   errorText: {
-    color: WARNING,
+    color: colors.warning,
     marginTop: 10,
     lineHeight: 18,
   },
@@ -366,11 +363,11 @@ const styles = StyleSheet.create({
     marginTop: 14,
   },
   switchText: {
-    color: TEXT_SECONDARY,
+    color: colors.textSecondary,
     fontSize: 12,
   },
   switchAction: {
-    color: ACCENT,
+    color: colors.accent,
     fontWeight: "700",
   },
   modalOverlay: {
@@ -382,31 +379,31 @@ const styles = StyleSheet.create({
   modalCard: {
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: BORDER_COLOR,
-    backgroundColor: CARD_BACKGROUND,
+    borderColor: colors.border,
+    backgroundColor: colors.card,
     padding: 14,
   },
   modalTitle: {
-    color: TEXT_PRIMARY,
+    color: colors.textPrimary,
     fontSize: 20,
     fontWeight: "800",
     marginBottom: 4,
   },
   modalSubtitle: {
-    color: TEXT_SECONDARY,
+    color: colors.textSecondary,
     marginBottom: 10,
   },
   modalInput: {
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: BORDER_COLOR,
-    backgroundColor: CARD_BACKGROUND_SOFT,
-    color: TEXT_PRIMARY,
+    borderColor: colors.border,
+    backgroundColor: colors.cardSoft,
+    color: colors.textPrimary,
     paddingHorizontal: 12,
     paddingVertical: 10,
   },
   devOtpText: {
-    color: ACCENT,
+    color: colors.accent,
     marginTop: 8,
     fontWeight: "700",
   },
@@ -419,26 +416,26 @@ const styles = StyleSheet.create({
     flex: 1,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: BORDER_COLOR,
-    backgroundColor: CARD_BACKGROUND_SOFT,
+    borderColor: colors.border,
+    backgroundColor: colors.cardSoft,
     alignItems: "center",
     justifyContent: "center",
     paddingVertical: 10,
   },
   modalSecondaryButtonText: {
-    color: TEXT_PRIMARY,
+    color: colors.textPrimary,
     fontWeight: "700",
   },
   modalPrimaryButton: {
     flex: 1,
     borderRadius: 10,
-    backgroundColor: ACCENT,
+    backgroundColor: colors.accent,
     alignItems: "center",
     justifyContent: "center",
     paddingVertical: 10,
   },
   modalPrimaryButtonText: {
-    color: TEXT_ON_ACCENT,
+    color: colors.textOnAccent,
     fontWeight: "800",
   },
   warningOverlay: {
@@ -450,21 +447,21 @@ const styles = StyleSheet.create({
   warningCard: {
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: WARNING,
-    backgroundColor: CARD_BACKGROUND,
+    borderColor: colors.warning,
+    backgroundColor: colors.card,
     paddingHorizontal: 16,
     paddingVertical: 18,
     alignItems: "center",
   },
   warningTitle: {
     marginTop: 8,
-    color: TEXT_PRIMARY,
+    color: colors.textPrimary,
     fontSize: 18,
     fontWeight: "800",
   },
   warningText: {
     marginTop: 6,
-    color: TEXT_SECONDARY,
+    color: colors.textSecondary,
     textAlign: "center",
     lineHeight: 20,
   },

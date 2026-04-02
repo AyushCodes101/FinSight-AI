@@ -210,6 +210,8 @@ def auth_delete_account(
     sessions_collection = get_collection("sessions")
     expenses_collection = get_collection("expenses")
     budgets_collection = get_collection("budgets")
+    recurring_collection = get_collection("recurring_expenses")
+    goals_collection = get_collection("savings_goals")
     otp_collection = get_collection("auth_otps")
 
     try:
@@ -218,6 +220,8 @@ def auth_delete_account(
             sessions_collection=sessions_collection,
             expenses_collection=expenses_collection,
             budgets_collection=budgets_collection,
+            recurring_collection=recurring_collection,
+            goals_collection=goals_collection,
             otp_collection=otp_collection,
             access_token=token,
         )

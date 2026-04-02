@@ -18,19 +18,8 @@ import AuthHero from "../components/auth/AuthHero";
 import SocialAuthButton from "../components/auth/SocialAuthButton";
 import ScreenContainer from "../components/ScreenContainer";
 import { useAuth } from "../context/AuthContext";
-import {
-  ACCENT,
-  ACCENT_STRONG,
-  ACCENT_SOFT,
-  APP_NAME,
-  BORDER_COLOR,
-  CARD_BACKGROUND,
-  CARD_BACKGROUND_SOFT,
-  SUCCESS,
-  TEXT_ON_ACCENT,
-  TEXT_PRIMARY,
-  TEXT_SECONDARY,
-} from "../utils/constants";
+import { APP_NAME } from "../utils/constants";
+import { useAppTheme } from "../context/ThemeContext";
 
 const CHANNELS = [
   { key: "phone", label: "Phone OTP" },
@@ -77,6 +66,9 @@ const MODE_COPY = {
 };
 
 export default function AuthScreenBase({ mode = "signin", navigation }) {
+  const { colors } = useAppTheme();
+  const styles = React.useMemo(() => getStyles(colors), [colors]);
+
   const copy = MODE_COPY[mode] || MODE_COPY.signin;
   const isSignup = mode === "signup";
   const {
@@ -395,7 +387,7 @@ export default function AuthScreenBase({ mode = "signin", navigation }) {
                 <SocialAuthButton
                   label="Apple"
                   disabled
-                  icon={<Ionicons name="logo-apple" size={16} color={TEXT_PRIMARY} />}
+                  icon={<Ionicons name="logo-apple" size={16} color={colors.textPrimary} />}
                 />
                 <SocialAuthButton
                   label="Google"
@@ -429,7 +421,7 @@ export default function AuthScreenBase({ mode = "signin", navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const getStyles = (colors) => StyleSheet.create({
   content: {
     paddingHorizontal: 20,
     paddingTop: 18,
@@ -447,7 +439,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   brandTitle: {
-    color: TEXT_PRIMARY,
+    color: colors.textPrimary,
     fontSize: 30,
     fontWeight: "900",
     letterSpacing: 0.4,
@@ -455,12 +447,12 @@ const styles = StyleSheet.create({
   card: {
     borderRadius: 22,
     borderWidth: 1,
-    borderColor: BORDER_COLOR,
-    backgroundColor: CARD_BACKGROUND,
+    borderColor: colors.border,
+    backgroundColor: colors.card,
     overflow: "hidden",
   },
   cardSignup: {
-    borderColor: ACCENT_STRONG,
+    borderColor: colors.accentStrong,
   },
   formBody: {
     paddingHorizontal: 14,
@@ -474,34 +466,34 @@ const styles = StyleSheet.create({
   channelChip: {
     flex: 1,
     borderWidth: 1,
-    borderColor: BORDER_COLOR,
+    borderColor: colors.border,
     borderRadius: 999,
     paddingHorizontal: 8,
     paddingVertical: 7,
-    backgroundColor: CARD_BACKGROUND_SOFT,
+    backgroundColor: colors.cardSoft,
     alignItems: "center",
   },
   channelChipSelected: {
-    borderColor: ACCENT,
-    backgroundColor: ACCENT_SOFT,
+    borderColor: colors.accent,
+    backgroundColor: colors.accentSoft,
   },
   channelChipText: {
-    color: TEXT_SECONDARY,
+    color: colors.textSecondary,
     fontWeight: "700",
     fontSize: 11,
   },
   channelChipTextSelected: {
-    color: TEXT_PRIMARY,
+    color: colors.textPrimary,
   },
   primaryButton: {
     borderRadius: 12,
-    backgroundColor: ACCENT,
+    backgroundColor: colors.accent,
     paddingVertical: 12,
     alignItems: "center",
     marginTop: 2,
   },
   primaryButtonText: {
-    color: TEXT_ON_ACCENT,
+    color: colors.textOnAccent,
     fontWeight: "700",
     fontSize: 14,
   },
@@ -509,7 +501,7 @@ const styles = StyleSheet.create({
     opacity: 0.56,
   },
   devOtpText: {
-    color: ACCENT,
+    color: colors.accent,
     marginBottom: 9,
     fontWeight: "700",
     fontSize: 13,
@@ -525,14 +517,14 @@ const styles = StyleSheet.create({
     minWidth: 92,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: BORDER_COLOR,
-    backgroundColor: CARD_BACKGROUND_SOFT,
+    borderColor: colors.border,
+    backgroundColor: colors.cardSoft,
     paddingHorizontal: 14,
     alignItems: "center",
     justifyContent: "center",
   },
   secondaryButtonText: {
-    color: TEXT_PRIMARY,
+    color: colors.textPrimary,
     fontWeight: "700",
     fontSize: 13,
   },
@@ -546,10 +538,10 @@ const styles = StyleSheet.create({
   separatorLine: {
     height: 1,
     flex: 1,
-    backgroundColor: BORDER_COLOR,
+    backgroundColor: colors.border,
   },
   separatorText: {
-    color: TEXT_SECONDARY,
+    color: colors.textSecondary,
     fontSize: 12,
   },
   termsRow: {
@@ -564,17 +556,17 @@ const styles = StyleSheet.create({
     height: 18,
     borderRadius: 5,
     borderWidth: 1,
-    borderColor: BORDER_COLOR,
-    backgroundColor: CARD_BACKGROUND_SOFT,
+    borderColor: colors.border,
+    backgroundColor: colors.cardSoft,
     alignItems: "center",
     justifyContent: "center",
   },
   checkboxChecked: {
-    borderColor: SUCCESS,
-    backgroundColor: SUCCESS,
+    borderColor: colors.success,
+    backgroundColor: colors.success,
   },
   termsText: {
-    color: TEXT_SECONDARY,
+    color: colors.textSecondary,
     fontSize: 12,
     flex: 1,
   },
@@ -587,29 +579,29 @@ const styles = StyleSheet.create({
     marginTop: 14,
   },
   switchText: {
-    color: TEXT_SECONDARY,
+    color: colors.textSecondary,
     fontSize: 12,
   },
   switchAction: {
-    color: ACCENT,
+    color: colors.accent,
     fontWeight: "700",
   },
   errorBanner: {
     marginTop: 12,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: BORDER_COLOR,
-    backgroundColor: CARD_BACKGROUND_SOFT,
+    borderColor: colors.border,
+    backgroundColor: colors.cardSoft,
     padding: 14,
     alignItems: "center",
   },
   errorTitle: {
-    color: TEXT_PRIMARY,
+    color: colors.textPrimary,
     fontWeight: "700",
     marginBottom: 4,
   },
   errorMessage: {
-    color: TEXT_SECONDARY,
+    color: colors.textSecondary,
     textAlign: "center",
     lineHeight: 18,
   },

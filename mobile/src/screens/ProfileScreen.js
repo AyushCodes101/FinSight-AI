@@ -25,19 +25,15 @@ import {
   setBudget,
 } from "../services/api";
 import {
-  ACCENT,
-  BORDER_COLOR,
-  CARD_BACKGROUND,
-  CARD_BACKGROUND_SOFT,
   CURRENCY_SYMBOL,
-  DANGER,
-  TEXT_ON_ACCENT,
-  TEXT_PRIMARY,
-  TEXT_SECONDARY,
 } from "../utils/constants";
+import { useAppTheme } from "../context/ThemeContext";
 
-export default function ProfileScreen() {
+export default function ProfileScreen({ navigation }) {
   const { user, signOut, clearSession } = useAuth();
+  const { colors } = useAppTheme();
+  const styles = React.useMemo(() => getStyles(colors), [colors]);
+
   const userId = user?.user_id || "demo_user_001";
 
   const [loading, setLoading] = useState(true);
@@ -169,7 +165,7 @@ export default function ProfileScreen() {
       <AnimatedScreen>
         <ScrollView
           contentContainerStyle={styles.content}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => loadProfile(true)} tintColor={ACCENT} />}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => loadProfile(true)} tintColor={colors.accent} />}
         >
           <View style={styles.headerCard}>
             <View style={styles.avatar}>
@@ -191,6 +187,10 @@ export default function ProfileScreen() {
 
             <Pressable style={styles.menuButton} onPress={() => setAboutVisible(true)}>
               <Text style={styles.menuButtonText}>About</Text>
+            </Pressable>
+
+            <Pressable style={styles.menuButton} onPress={() => navigation.navigate("Settings")}>
+              <Text style={styles.menuButtonText}>Settings</Text>
             </Pressable>
 
             <Pressable
@@ -313,16 +313,16 @@ export default function ProfileScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const getStyles = (colors) => StyleSheet.create({
   content: {
     padding: 18,
-    paddingBottom: 28,
+    paddingBottom: 120,
   },
   headerCard: {
-    backgroundColor: CARD_BACKGROUND,
+    backgroundColor: colors.card,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: BORDER_COLOR,
+    borderColor: colors.border,
     alignItems: "center",
     paddingVertical: 20,
     marginBottom: 12,
@@ -331,7 +331,7 @@ const styles = StyleSheet.create({
     width: 60,
     height: 60,
     borderRadius: 30,
-    backgroundColor: ACCENT,
+    backgroundColor: colors.accent,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 10,
@@ -342,34 +342,34 @@ const styles = StyleSheet.create({
     height: "100%",
   },
   avatarText: {
-    color: TEXT_ON_ACCENT,
+    color: colors.textOnAccent,
     fontSize: 24,
     fontWeight: "800",
   },
   name: {
-    color: TEXT_PRIMARY,
+    color: colors.textPrimary,
     fontSize: 22,
     fontWeight: "800",
   },
   userId: {
     marginTop: 4,
-    color: TEXT_SECONDARY,
+    color: colors.textSecondary,
   },
   metricCard: {
-    backgroundColor: CARD_BACKGROUND,
+    backgroundColor: colors.card,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: BORDER_COLOR,
+    borderColor: colors.border,
     padding: 16,
     marginBottom: 12,
   },
   metricLabel: {
-    color: TEXT_SECONDARY,
+    color: colors.textSecondary,
     fontSize: 13,
   },
   metricValue: {
     marginTop: 7,
-    color: TEXT_PRIMARY,
+    color: colors.textPrimary,
     fontSize: 26,
     fontWeight: "800",
   },
@@ -380,28 +380,28 @@ const styles = StyleSheet.create({
   },
   smallMetricCard: {
     flex: 1,
-    backgroundColor: CARD_BACKGROUND,
+    backgroundColor: colors.card,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: BORDER_COLOR,
+    borderColor: colors.border,
     padding: 14,
   },
   smallMetricValue: {
     marginTop: 6,
-    color: TEXT_PRIMARY,
+    color: colors.textPrimary,
     fontSize: 20,
     fontWeight: "800",
   },
   budgetCard: {
-    backgroundColor: CARD_BACKGROUND,
+    backgroundColor: colors.card,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: BORDER_COLOR,
+    borderColor: colors.border,
     padding: 14,
     marginBottom: 12,
   },
   budgetTitle: {
-    color: TEXT_PRIMARY,
+    color: colors.textPrimary,
     fontSize: 16,
     fontWeight: "700",
     marginBottom: 10,
@@ -409,16 +409,16 @@ const styles = StyleSheet.create({
   budgetInput: {
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: BORDER_COLOR,
-    backgroundColor: CARD_BACKGROUND_SOFT,
-    color: TEXT_PRIMARY,
+    borderColor: colors.border,
+    backgroundColor: colors.cardSoft,
+    color: colors.textPrimary,
     paddingHorizontal: 12,
     paddingVertical: 10,
     marginBottom: 10,
   },
   saveBudgetButton: {
     borderRadius: 10,
-    backgroundColor: ACCENT,
+    backgroundColor: colors.accent,
     alignItems: "center",
     paddingVertical: 11,
   },
@@ -426,50 +426,50 @@ const styles = StyleSheet.create({
     opacity: 0.65,
   },
   saveBudgetButtonText: {
-    color: TEXT_ON_ACCENT,
+    color: colors.textOnAccent,
     fontWeight: "800",
   },
   noteCard: {
-    backgroundColor: CARD_BACKGROUND,
+    backgroundColor: colors.card,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: BORDER_COLOR,
+    borderColor: colors.border,
     padding: 16,
     marginBottom: 12,
   },
   noteTitle: {
-    color: TEXT_PRIMARY,
+    color: colors.textPrimary,
     fontSize: 17,
     fontWeight: "700",
     marginBottom: 8,
   },
   noteText: {
-    color: TEXT_SECONDARY,
+    color: colors.textSecondary,
     lineHeight: 20,
   },
   menuCard: {
     marginTop: 12,
-    backgroundColor: CARD_BACKGROUND,
+    backgroundColor: colors.card,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: BORDER_COLOR,
+    borderColor: colors.border,
     padding: 14,
   },
   menuTitle: {
-    color: TEXT_PRIMARY,
+    color: colors.textPrimary,
     fontSize: 16,
     fontWeight: "700",
     marginBottom: 6,
   },
   menuText: {
-    color: TEXT_SECONDARY,
+    color: colors.textSecondary,
     marginBottom: 10,
   },
   menuButton: {
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: BORDER_COLOR,
-    backgroundColor: CARD_BACKGROUND_SOFT,
+    borderColor: colors.border,
+    backgroundColor: colors.cardSoft,
     alignItems: "center",
     paddingVertical: 11,
     marginBottom: 8,
@@ -478,27 +478,27 @@ const styles = StyleSheet.create({
     opacity: 0.65,
   },
   menuButtonText: {
-    color: TEXT_PRIMARY,
+    color: colors.textPrimary,
     fontWeight: "700",
   },
   menuDangerButton: {
-    borderColor: DANGER,
+    borderColor: colors.danger,
     backgroundColor: "rgba(255,107,107,0.12)",
     marginBottom: 0,
   },
   menuDangerText: {
-    color: DANGER,
+    color: colors.danger,
     fontWeight: "700",
   },
   identityCard: {
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: BORDER_COLOR,
-    backgroundColor: CARD_BACKGROUND,
+    borderColor: colors.border,
+    backgroundColor: colors.card,
     padding: 14,
   },
   identityTitle: {
-    color: TEXT_PRIMARY,
+    color: colors.textPrimary,
     fontWeight: "700",
     fontSize: 16,
     marginBottom: 10,
@@ -513,18 +513,18 @@ const styles = StyleSheet.create({
     height: 56,
     borderRadius: 28,
     borderWidth: 1,
-    borderColor: BORDER_COLOR,
+    borderColor: colors.border,
     overflow: "hidden",
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: CARD_BACKGROUND_SOFT,
+    backgroundColor: colors.cardSoft,
   },
   identityAvatarImage: {
     width: "100%",
     height: "100%",
   },
   identityAvatarText: {
-    color: TEXT_PRIMARY,
+    color: colors.textPrimary,
     fontWeight: "800",
     fontSize: 18,
   },
@@ -532,13 +532,13 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   identityName: {
-    color: TEXT_PRIMARY,
+    color: colors.textPrimary,
     fontSize: 16,
     fontWeight: "700",
     marginBottom: 3,
   },
   identitySecondary: {
-    color: TEXT_SECONDARY,
+    color: colors.textSecondary,
   },
   modalOverlay: {
     flex: 1,
@@ -551,34 +551,34 @@ const styles = StyleSheet.create({
     maxHeight: "92%",
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: BORDER_COLOR,
-    backgroundColor: CARD_BACKGROUND,
+    borderColor: colors.border,
+    backgroundColor: colors.card,
     overflow: "hidden",
   },
   modalHeader: {
     paddingHorizontal: 14,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: BORDER_COLOR,
+    borderBottomColor: colors.border,
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
   },
   modalTitle: {
-    color: TEXT_PRIMARY,
+    color: colors.textPrimary,
     fontSize: 20,
     fontWeight: "800",
   },
   modalCloseButton: {
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: BORDER_COLOR,
-    backgroundColor: CARD_BACKGROUND_SOFT,
+    borderColor: colors.border,
+    backgroundColor: colors.cardSoft,
     paddingHorizontal: 10,
     paddingVertical: 6,
   },
   modalCloseText: {
-    color: TEXT_PRIMARY,
+    color: colors.textPrimary,
     fontWeight: "700",
     fontSize: 12,
   },
@@ -587,3 +587,4 @@ const styles = StyleSheet.create({
     paddingBottom: 20,
   },
 });
+

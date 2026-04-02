@@ -30,15 +30,19 @@ export function AuthProvider({ children }) {
   const [otpSession, setOtpSession] = useState(null);
 
   const persistSession = useCallback(async (nextToken, nextUser) => {
-    if (!nextToken) {
-      await AsyncStorage.removeItem(SESSION_STORAGE_KEY);
-      return;
-    }
+    try {
+      if (!nextToken) {
+        await AsyncStorage.removeItem(SESSION_STORAGE_KEY);
+        return;
+      }
 
-    await AsyncStorage.setItem(
-      SESSION_STORAGE_KEY,
-      JSON.stringify({ token: nextToken, user: nextUser || null })
-    );
+      await AsyncStorage.setItem(
+        SESSION_STORAGE_KEY,
+        JSON.stringify({ token: nextToken, user: nextUser || null })
+      );
+    } catch {
+      // Keep in-memory session even if local persistence temporarily fails.
+    }
   }, []);
 
   const applySession = useCallback(async (nextToken, nextUser) => {
@@ -85,7 +89,10 @@ export function AuthProvider({ children }) {
           }
         }
       } catch {
-        await AsyncStorage.removeItem(SESSION_STORAGE_KEY);
+        try {
+          await AsyncStorage.removeItem(SESSION_STORAGE_KEY);
+        } catch {
+        }
       } finally {
         if (active) {
           setAuthReady(true);

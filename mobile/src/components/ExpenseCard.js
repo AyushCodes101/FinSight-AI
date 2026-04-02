@@ -1,15 +1,8 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
-import {
-  BORDER_COLOR,
-  CARD_BACKGROUND,
-  CATEGORY_COLORS,
-  CURRENCY_SYMBOL,
-  DANGER,
-  TEXT_PRIMARY,
-  TEXT_SECONDARY,
-} from "../utils/constants";
+import { CATEGORY_COLORS, CURRENCY_SYMBOL } from "../utils/constants";
+import { useAppTheme } from "../context/ThemeContext";
 
 const formatDate = (dateString) => {
   try {
@@ -24,6 +17,9 @@ const formatDate = (dateString) => {
 };
 
 export default function ExpenseCard({ expense, onDelete, deleting }) {
+  const { colors } = useAppTheme();
+  const styles = React.useMemo(() => getStyles(colors), [colors]);
+
   const category = expense.category || "others";
   const amount = Number(expense.amount || 0);
 
@@ -57,15 +53,15 @@ export default function ExpenseCard({ expense, onDelete, deleting }) {
   );
 }
 
-const styles = StyleSheet.create({
+const getStyles = (colors) => StyleSheet.create({
   container: {
-    backgroundColor: CARD_BACKGROUND,
+    backgroundColor: colors.card,
     borderRadius: 14,
     paddingHorizontal: 14,
     paddingVertical: 12,
     marginBottom: 10,
     borderWidth: 1,
-    borderColor: BORDER_COLOR,
+    borderColor: colors.border,
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
@@ -75,13 +71,13 @@ const styles = StyleSheet.create({
     marginRight: 12,
   },
   merchant: {
-    color: TEXT_PRIMARY,
+    color: colors.textPrimary,
     fontSize: 16,
     fontWeight: "700",
     marginBottom: 4,
   },
   dateText: {
-    color: TEXT_SECONDARY,
+    color: colors.textSecondary,
     fontSize: 12,
   },
   rightSection: {
@@ -89,7 +85,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   amount: {
-    color: TEXT_PRIMARY,
+    color: colors.textPrimary,
     fontWeight: "800",
     fontSize: 15,
   },
@@ -114,14 +110,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderWidth: 1,
-    borderColor: DANGER,
+    borderColor: colors.danger,
     backgroundColor: "rgba(255,107,107,0.14)",
   },
   deletePillDisabled: {
     opacity: 0.6,
   },
   deleteText: {
-    color: DANGER,
+    color: colors.danger,
     fontSize: 10,
     fontWeight: "800",
   },

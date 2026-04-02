@@ -25,20 +25,8 @@ import {
   getExpenses,
   getInsights,
 } from "../services/api";
-import {
-  ACCENT,
-  BORDER_COLOR,
-  CARD_BACKGROUND,
-  CARD_BACKGROUND_SOFT,
-  CATEGORY_COLORS,
-  CURRENCY_SYMBOL,
-  DANGER,
-  SUCCESS,
-  TEXT_ON_ACCENT,
-  TEXT_PRIMARY,
-  TEXT_SECONDARY,
-  WARNING,
-} from "../utils/constants";
+import { CATEGORY_COLORS, CURRENCY_SYMBOL } from "../utils/constants";
+import { useAppTheme } from "../context/ThemeContext";
 
 const categoryLabel = {
   food: "Food",
@@ -48,17 +36,20 @@ const categoryLabel = {
   others: "Others",
 };
 
-const getUtilizationColor = (value) => {
+const getUtilizationColor = (value, colors) => {
   if (value >= 100) {
-    return DANGER;
+    return colors.danger;
   }
   if (value >= 80) {
-    return WARNING;
+    return colors.warning;
   }
-  return SUCCESS;
+  return colors.success;
 };
 
 export default function DashboardScreen({ navigation }) {
+  const { colors } = useAppTheme();
+  const styles = React.useMemo(() => getStyles(colors), [colors]);
+
   const { user } = useAuth();
   const userId = user?.user_id || "demo_user_001";
 
@@ -175,7 +166,7 @@ export default function DashboardScreen({ navigation }) {
   }, [expenses]);
 
   const utilization = Number(insights?.overspending?.utilization_percentage || 0);
-  const utilizationColor = getUtilizationColor(utilization);
+  const utilizationColor = getUtilizationColor(utilization, colors);
   const progressWidth = `${Math.min(100, utilization)}%`;
   const prediction = insights?.predictive_analysis;
 
@@ -206,7 +197,7 @@ export default function DashboardScreen({ navigation }) {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={() => loadDashboard(true)}
-              tintColor={ACCENT}
+              tintColor={colors.accent}
             />
           }
         >
@@ -373,7 +364,7 @@ export default function DashboardScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const getStyles = (colors) => StyleSheet.create({
   content: {
     padding: 18,
     paddingBottom: 28,
@@ -389,18 +380,18 @@ const styles = StyleSheet.create({
     height: 52,
     borderRadius: 26,
     borderWidth: 1,
-    borderColor: BORDER_COLOR,
+    borderColor: colors.border,
     overflow: "hidden",
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: CARD_BACKGROUND,
+    backgroundColor: colors.card,
   },
   avatarImage: {
     width: "100%",
     height: "100%",
   },
   avatarFallback: {
-    color: TEXT_PRIMARY,
+    color: colors.textPrimary,
     fontWeight: "800",
     fontSize: 18,
   },
@@ -408,13 +399,13 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   pageTitle: {
-    color: TEXT_PRIMARY,
+    color: colors.textPrimary,
     fontSize: 28,
     fontWeight: "800",
     letterSpacing: 0.2,
   },
   pageSubtitle: {
-    color: TEXT_SECONDARY,
+    color: colors.textSecondary,
     marginTop: 4,
     lineHeight: 20,
   },
@@ -430,19 +421,19 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   primaryAction: {
-    backgroundColor: ACCENT,
+    backgroundColor: colors.accent,
   },
   primaryActionText: {
-    color: TEXT_ON_ACCENT,
+    color: colors.textOnAccent,
     fontWeight: "800",
   },
   secondaryAction: {
-    backgroundColor: CARD_BACKGROUND,
-    borderColor: BORDER_COLOR,
+    backgroundColor: colors.card,
+    borderColor: colors.border,
     borderWidth: 1,
   },
   secondaryActionText: {
-    color: TEXT_PRIMARY,
+    color: colors.textPrimary,
     fontWeight: "700",
   },
   statsRow: {
@@ -453,25 +444,25 @@ const styles = StyleSheet.create({
   statCard: {
     flex: 1,
     borderRadius: 14,
-    backgroundColor: CARD_BACKGROUND,
+    backgroundColor: colors.card,
     borderWidth: 1,
-    borderColor: BORDER_COLOR,
+    borderColor: colors.border,
     padding: 14,
   },
   statLabel: {
-    color: TEXT_SECONDARY,
+    color: colors.textSecondary,
     fontSize: 13,
   },
   statValue: {
     marginTop: 6,
-    color: TEXT_PRIMARY,
+    color: colors.textPrimary,
     fontSize: 22,
     fontWeight: "800",
   },
   budgetCard: {
-    backgroundColor: CARD_BACKGROUND,
+    backgroundColor: colors.card,
     borderRadius: 14,
-    borderColor: BORDER_COLOR,
+    borderColor: colors.border,
     borderWidth: 1,
     padding: 14,
     marginBottom: 10,
@@ -482,7 +473,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   budgetTitle: {
-    color: TEXT_PRIMARY,
+    color: colors.textPrimary,
     fontWeight: "700",
     fontSize: 15,
   },
@@ -494,7 +485,7 @@ const styles = StyleSheet.create({
     marginTop: 10,
     height: 9,
     borderRadius: 999,
-    backgroundColor: CARD_BACKGROUND_SOFT,
+    backgroundColor: colors.cardSoft,
     overflow: "hidden",
   },
   progressFill: {
@@ -503,49 +494,49 @@ const styles = StyleSheet.create({
   },
   budgetHint: {
     marginTop: 10,
-    color: TEXT_SECONDARY,
+    color: colors.textSecondary,
     fontSize: 12,
     lineHeight: 18,
   },
   predictionCard: {
-    backgroundColor: CARD_BACKGROUND,
+    backgroundColor: colors.card,
     borderRadius: 14,
-    borderColor: BORDER_COLOR,
+    borderColor: colors.border,
     borderWidth: 1,
     padding: 14,
   },
   predictionTitle: {
-    color: TEXT_PRIMARY,
+    color: colors.textPrimary,
     fontWeight: "700",
     marginBottom: 8,
   },
   predictionText: {
-    color: TEXT_PRIMARY,
+    color: colors.textPrimary,
     marginBottom: 4,
     fontWeight: "600",
   },
   predictionHint: {
     marginTop: 6,
-    color: TEXT_SECONDARY,
+    color: colors.textSecondary,
     lineHeight: 18,
     fontSize: 12,
   },
   aiCard: {
     marginTop: 14,
-    backgroundColor: CARD_BACKGROUND,
+    backgroundColor: colors.card,
     borderRadius: 14,
-    borderColor: BORDER_COLOR,
+    borderColor: colors.border,
     borderWidth: 1,
     padding: 14,
   },
   aiTitle: {
-    color: TEXT_PRIMARY,
+    color: colors.textPrimary,
     fontSize: 15,
     fontWeight: "700",
   },
   aiSummary: {
     marginTop: 8,
-    color: TEXT_SECONDARY,
+    color: colors.textSecondary,
     lineHeight: 20,
   },
   sectionHeader: {
@@ -558,22 +549,22 @@ const styles = StyleSheet.create({
   sectionTitle: {
     marginTop: 16,
     marginBottom: 8,
-    color: TEXT_PRIMARY,
+    color: colors.textPrimary,
     fontSize: 18,
     fontWeight: "700",
   },
   sectionLink: {
-    color: ACCENT,
+    color: colors.accent,
     fontWeight: "700",
   },
   searchInput: {
     borderWidth: 1,
-    borderColor: BORDER_COLOR,
+    borderColor: colors.border,
     borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    backgroundColor: CARD_BACKGROUND,
-    color: TEXT_PRIMARY,
+    backgroundColor: colors.card,
+    color: colors.textPrimary,
     marginBottom: 10,
   },
   filterRow: {
@@ -584,32 +575,32 @@ const styles = StyleSheet.create({
   filterChip: {
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: BORDER_COLOR,
-    backgroundColor: CARD_BACKGROUND,
+    borderColor: colors.border,
+    backgroundColor: colors.card,
     paddingHorizontal: 12,
     paddingVertical: 7,
   },
   filterChipSelected: {
-    backgroundColor: ACCENT,
-    borderColor: ACCENT,
+    backgroundColor: colors.accent,
+    borderColor: colors.accent,
   },
   filterChipText: {
-    color: TEXT_PRIMARY,
+    color: colors.textPrimary,
     fontSize: 12,
     fontWeight: "700",
   },
   filterChipTextSelected: {
-    color: TEXT_ON_ACCENT,
+    color: colors.textOnAccent,
   },
   emptyState: {
-    backgroundColor: CARD_BACKGROUND,
+    backgroundColor: colors.card,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: BORDER_COLOR,
+    borderColor: colors.border,
     padding: 16,
   },
   emptyText: {
-    color: TEXT_SECONDARY,
+    color: colors.textSecondary,
     textAlign: "center",
     lineHeight: 20,
   },

@@ -54,6 +54,12 @@ def _create_session_token() -> str:
     return secrets.token_urlsafe(36)
 
 
+def _build_session_expiry(now: datetime) -> datetime | None:
+    if settings.session_expiry_days <= 0:
+        return None
+    return now + timedelta(days=settings.session_expiry_days)
+
+
 def _normalize_avatar_data(avatar_base64: str | None) -> str | None:
     if not avatar_base64:
         return None
@@ -248,7 +254,7 @@ def verify_otp(
             "access_token": access_token,
             "user_id": user_document["user_id"],
             "created_at": now,
-            "expires_at": now + timedelta(days=7),
+            "expires_at": _build_session_expiry(now),
             "revoked": False,
         }
     )
@@ -354,7 +360,7 @@ def login_with_google(
             "access_token": access_token,
             "user_id": user_id,
             "created_at": now,
-            "expires_at": now + timedelta(days=7),
+            "expires_at": _build_session_expiry(now),
             "revoked": False,
         }
     )
@@ -395,6 +401,12 @@ def get_user_from_token(
     if session_expires_at and session_expires_at < now:
         raise AuthServiceError("Session token has expired.")
 
+    if settings.session_expiry_days > 0:
+        sessions_collection.update_one(
+            {"_id": session["_id"]},
+            {"$set": {"expires_at": now + timedelta(days=settings.session_expiry_days)}},
+        )
+
     user_document = users_collection.find_one({"user_id": session["user_id"]})
     if not user_document:
         raise AuthServiceError("Authenticated user not found.")
@@ -414,6 +426,8 @@ def delete_account(
     sessions_collection: Collection,
     expenses_collection: Collection,
     budgets_collection: Collection,
+    recurring_collection: Collection,
+    goals_collection: Collection,
     otp_collection: Collection,
     access_token: str,
 ) -> dict[str, Any]:
@@ -437,6 +451,8 @@ def delete_account(
 
     expense_result = expenses_collection.delete_many({"user_id": user_id})
     budget_result = budgets_collection.delete_many({"user_id": user_id})
+    recurring_result = recurring_collection.delete_many({"user_id": user_id})
+    goals_result = goals_collection.delete_many({"user_id": user_id})
     user_result = users_collection.delete_one({"user_id": user_id})
     if user_result.deleted_count == 0:
         raise AuthServiceError("Account was not deleted. Please try again.")
@@ -458,4 +474,6 @@ def delete_account(
         "deleted_expense_count": int(expense_result.deleted_count),
         "deleted_budget_count": int(budget_result.deleted_count),
         "deleted_otp_count": int(otp_result.deleted_count),
+        "deleted_recurring_count": int(recurring_result.deleted_count),
+        "deleted_goal_count": int(goals_result.deleted_count),
     }

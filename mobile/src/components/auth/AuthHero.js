@@ -1,14 +1,12 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 
-import {
-  BORDER_COLOR,
-  CARD_BACKGROUND_SOFT,
-  TEXT_PRIMARY,
-  TEXT_SECONDARY,
-} from "../../utils/constants";
+import { useAppTheme } from "../../context/ThemeContext";
 
 export default function AuthHero({ title, subtitle }) {
+  const { colors } = useAppTheme();
+  const styles = React.useMemo(() => getStyles(colors), [colors]);
+
   return (
     <View style={styles.heroCard}>
       <View pointerEvents="none" style={styles.heroGlow} />
@@ -18,18 +16,18 @@ export default function AuthHero({ title, subtitle }) {
   );
 }
 
-const styles = StyleSheet.create({
+const getStyles = (colors) => StyleSheet.create({
   heroCard: {
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     borderBottomLeftRadius: 14,
     borderBottomRightRadius: 14,
     borderWidth: 1,
-    borderColor: BORDER_COLOR,
+    borderColor: colors.border,
     overflow: "hidden",
     paddingHorizontal: 24,
     paddingVertical: 26,
-    backgroundColor: CARD_BACKGROUND_SOFT,
+    backgroundColor: colors.cardSoft,
     alignItems: "center",
     marginBottom: 14,
   },
@@ -44,7 +42,7 @@ const styles = StyleSheet.create({
     right: -70,
   },
   title: {
-    color: TEXT_PRIMARY,
+    color: colors.textPrimary,
     fontSize: 33,
     fontWeight: "800",
     lineHeight: 37,
@@ -52,7 +50,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   subtitle: {
-    color: TEXT_SECONDARY,
+    color: colors.textSecondary,
     fontSize: 13,
     textAlign: "center",
     lineHeight: 19,

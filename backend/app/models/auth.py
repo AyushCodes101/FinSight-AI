@@ -51,6 +51,8 @@ class DeleteAccountResponse(BaseModel):
     deleted_expense_count: int
     deleted_budget_count: int
     deleted_otp_count: int
+    deleted_recurring_count: int = 0
+    deleted_goal_count: int = 0
 
 
 class AuthUserResponse(BaseModel):

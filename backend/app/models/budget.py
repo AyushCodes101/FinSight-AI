@@ -10,6 +10,7 @@ class BudgetModel(BaseModel):
     user_id: str = Field(..., min_length=1, max_length=100)
     monthly_limit: float = Field(..., gt=0)
     month: str | None = Field(default=None, pattern=r"^\d{4}-(0[1-9]|1[0-2])$")
+    category_limits: dict[str, float] = Field(default_factory=dict)
     created_at: datetime | None = None
 
 
@@ -19,6 +20,7 @@ class SetBudgetRequest(BaseModel):
     user_id: str = Field(..., min_length=1, max_length=100)
     monthly_limit: float = Field(..., gt=0)
     month: str | None = Field(default=None, pattern=r"^\d{4}-(0[1-9]|1[0-2])$")
+    category_limits: dict[str, float] = Field(default_factory=dict)
 
 
 class BudgetResponse(BaseModel):
@@ -26,5 +28,6 @@ class BudgetResponse(BaseModel):
     user_id: str
     monthly_limit: float
     month: str | None = None
+    category_limits: dict[str, float] = Field(default_factory=dict)
     created_at: datetime | None = None
     updated_at: datetime | None = None

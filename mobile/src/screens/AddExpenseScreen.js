@@ -16,17 +16,8 @@ import AnimatedScreen from "../components/AnimatedScreen";
 import ScreenContainer from "../components/ScreenContainer";
 import { useAuth } from "../context/AuthContext";
 import { addExpense, getBudget, setBudget } from "../services/api";
-import {
-  ACCENT,
-  BORDER_COLOR,
-  CARD_BACKGROUND,
-  CARD_BACKGROUND_SOFT,
-  CURRENCY_SYMBOL,
-  TEXT_ON_ACCENT,
-  TEXT_PRIMARY,
-  TEXT_SECONDARY,
-  WARNING,
-} from "../utils/constants";
+import { CURRENCY_SYMBOL } from "../utils/constants";
+import { useAppTheme } from "../context/ThemeContext";
 
 const QUICK_AMOUNTS = [100, 250, 500, 1000, 2000];
 
@@ -49,6 +40,9 @@ const getPredictedCategory = (merchantText) => {
 };
 
 export default function AddExpenseScreen({ navigation, route }) {
+  const { colors } = useAppTheme();
+  const styles = React.useMemo(() => getStyles(colors), [colors]);
+
   const { user } = useAuth();
   const userId = user?.user_id || "demo_user_001";
 
@@ -224,7 +218,7 @@ export default function AddExpenseScreen({ navigation, route }) {
   );
 }
 
-const styles = StyleSheet.create({
+const getStyles = (colors) => StyleSheet.create({
   wrapper: {
     flex: 1,
   },
@@ -233,43 +227,43 @@ const styles = StyleSheet.create({
     paddingBottom: 24,
   },
   title: {
-    color: TEXT_PRIMARY,
+    color: colors.textPrimary,
     fontSize: 28,
     fontWeight: "800",
   },
   subtitle: {
-    color: TEXT_SECONDARY,
+    color: colors.textSecondary,
     marginTop: 4,
     marginBottom: 18,
     lineHeight: 20,
   },
   formCard: {
-    backgroundColor: CARD_BACKGROUND,
+    backgroundColor: colors.card,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: BORDER_COLOR,
+    borderColor: colors.border,
     padding: 16,
   },
   label: {
-    color: TEXT_PRIMARY,
+    color: colors.textPrimary,
     fontSize: 14,
     fontWeight: "700",
     marginBottom: 8,
   },
   input: {
     borderWidth: 1,
-    borderColor: BORDER_COLOR,
+    borderColor: colors.border,
     borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 11,
     marginBottom: 12,
-    color: TEXT_PRIMARY,
+    color: colors.textPrimary,
     fontSize: 15,
-    backgroundColor: CARD_BACKGROUND_SOFT,
+    backgroundColor: colors.cardSoft,
   },
   predictionRow: {
     marginBottom: 14,
-    backgroundColor: CARD_BACKGROUND_SOFT,
+    backgroundColor: colors.cardSoft,
     borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 10,
@@ -277,11 +271,11 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   predictionLabel: {
-    color: TEXT_SECONDARY,
+    color: colors.textSecondary,
     fontSize: 12,
   },
   predictionValue: {
-    color: ACCENT,
+    color: colors.accent,
     fontWeight: "800",
     fontSize: 12,
     letterSpacing: 0.5,
@@ -293,19 +287,19 @@ const styles = StyleSheet.create({
   },
   amountChip: {
     borderRadius: 999,
-    backgroundColor: CARD_BACKGROUND_SOFT,
-    borderColor: BORDER_COLOR,
+    backgroundColor: colors.cardSoft,
+    borderColor: colors.border,
     borderWidth: 1,
     paddingVertical: 8,
     paddingHorizontal: 10,
   },
   amountChipText: {
-    color: TEXT_PRIMARY,
+    color: colors.textPrimary,
     fontWeight: "700",
     fontSize: 12,
   },
   submitButton: {
-    backgroundColor: ACCENT,
+    backgroundColor: colors.accent,
     borderRadius: 12,
     paddingVertical: 13,
     alignItems: "center",
@@ -315,12 +309,12 @@ const styles = StyleSheet.create({
     opacity: 0.65,
   },
   submitButtonText: {
-    color: TEXT_ON_ACCENT,
+    color: colors.textOnAccent,
     fontWeight: "800",
     fontSize: 15,
   },
   errorText: {
-    color: WARNING,
+    color: colors.warning,
     marginBottom: 10,
     lineHeight: 18,
   },

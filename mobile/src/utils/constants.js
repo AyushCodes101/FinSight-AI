@@ -94,26 +94,63 @@ const candidates = customBaseUrl
 export const API_BASE_URL_CANDIDATES = [...new Set(candidates.map((url) => stripTrailingSlashes(url)))];
 export const API_BASE_URL = API_BASE_URL_CANDIDATES[0];
 
-export const SCREEN_BACKGROUND = "#08070F";
-export const SCREEN_BACKGROUND_ALT = "#14122A";
-export const CARD_BACKGROUND = "#121320";
-export const CARD_BACKGROUND_SOFT = "#181B2C";
-export const TEXT_PRIMARY = "#F3F4FF";
-export const TEXT_SECONDARY = "#A2A8C7";
-export const TEXT_MUTED = "#71779A";
-export const BORDER_COLOR = "#2A2E48";
-export const ACCENT = "#5B3CF8";
-export const ACCENT_STRONG = "#6E4EFF";
-export const ACCENT_SOFT = "rgba(91,60,248,0.20)";
-export const TEXT_ON_ACCENT = "#F8F7FF";
-export const DANGER = "#FF6B6B";
-export const SUCCESS = "#52D273";
-export const WARNING = "#FFC857";
+export const DarkThemeColors = {
+  background: "#06131C",
+  backgroundAlt: "#0D1E2A",
+  card: "#102634",
+  cardSoft: "#163445",
+  textPrimary: "#EBF8FF",
+  textSecondary: "#9EC1D4",
+  textMuted: "#6D93A8",
+  border: "#2A4D61",
+  accent: "#34BAD8",
+  accentStrong: "#20D2A8",
+  accentSoft: "rgba(52,186,216,0.20)",
+  textOnAccent: "#04212C",
+  danger: "#FF6E6E",
+  success: "#4DE3A0",
+  warning: "#FFB247",
+};
+
+export const LightThemeColors = {
+  background: "#F5F8FA",
+  backgroundAlt: "#FFFFFF",
+  card: "#FFFFFF",
+  cardSoft: "#EDF2F7",
+  textPrimary: "#1A202C",
+  textSecondary: "#4A5568",
+  textMuted: "#718096",
+  border: "#E2E8F0",
+  accent: "#2C9CDB",
+  accentStrong: "#2285BC",
+  accentSoft: "rgba(44,156,219,0.15)",
+  textOnAccent: "#FFFFFF",
+  danger: "#E53E3E",
+  success: "#38A169",
+  warning: "#DD6B20",
+};
 
 export const CATEGORY_COLORS = {
-  food: "#FF8A65",
-  travel: "#7DA4FF",
-  shopping: "#FFC857",
-  bills: "#8BE9A8",
-  others: "#B4BDD8",
+  food: "#FF9A5A",
+  travel: "#67C7FF",
+  shopping: "#FFD36E",
+  bills: "#89F2C4",
+  others: "#BFD5E2",
 };
+
+// Fallbacks for gradual refactor
+export const SCREEN_BACKGROUND = "#06131C";
+export const SCREEN_BACKGROUND_ALT = "#0D1E2A";
+export const CARD_BACKGROUND = "#102634";
+export const CARD_BACKGROUND_SOFT = "#163445";
+export const TEXT_PRIMARY = "#EBF8FF";
+export const TEXT_SECONDARY = "#9EC1D4";
+export const TEXT_MUTED = "#6D93A8";
+export const BORDER_COLOR = "#2A4D61";
+export const ACCENT = "#34BAD8";
+export const ACCENT_STRONG = "#20D2A8";
+export const ACCENT_SOFT = "rgba(52,186,216,0.20)";
+export const TEXT_ON_ACCENT = "#04212C";
+export const DANGER = "#FF6E6E";
+export const SUCCESS = "#4DE3A0";
+export const WARNING = "#FFB247";
