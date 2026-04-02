@@ -271,9 +271,10 @@ export default function LoginScreen({ navigation }) {
 
 const styles = StyleSheet.create({
   content: {
+    flexGrow: 1,
+    justifyContent: "center",
     paddingHorizontal: 20,
-    paddingTop: 18,
-    paddingBottom: 26,
+    paddingVertical: 24,
   },
   brandHeader: {
     alignItems: "center",

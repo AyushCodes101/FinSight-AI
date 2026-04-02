@@ -45,6 +45,14 @@ class LogoutRequest(BaseModel):
     access_token: str | None = None
 
 
+class DeleteAccountResponse(BaseModel):
+    message: str
+    user_id: str
+    deleted_expense_count: int
+    deleted_budget_count: int
+    deleted_otp_count: int
+
+
 class AuthUserResponse(BaseModel):
     id: str
     user_id: str

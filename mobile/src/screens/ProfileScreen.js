@@ -2,6 +2,7 @@ import React, { useCallback, useState } from "react";
 import {
   Alert,
   Image,
+  Modal,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -19,6 +20,7 @@ import ScreenContainer from "../components/ScreenContainer";
 import { useAuth } from "../context/AuthContext";
 import {
   getBudget,
+  deleteAccount,
   getExpenses,
   setBudget,
 } from "../services/api";
@@ -28,19 +30,23 @@ import {
   CARD_BACKGROUND,
   CARD_BACKGROUND_SOFT,
   CURRENCY_SYMBOL,
+  DANGER,
   TEXT_ON_ACCENT,
   TEXT_PRIMARY,
   TEXT_SECONDARY,
 } from "../utils/constants";
 
 export default function ProfileScreen() {
-  const { user, signOut } = useAuth();
+  const { user, signOut, clearSession } = useAuth();
   const userId = user?.user_id || "demo_user_001";
 
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
   const [budgetLoading, setBudgetLoading] = useState(false);
+  const [logoutLoading, setLogoutLoading] = useState(false);
+  const [deleteLoading, setDeleteLoading] = useState(false);
+  const [aboutVisible, setAboutVisible] = useState(false);
   const [budgetInput, setBudgetInput] = useState("");
   const [metrics, setMetrics] = useState({
     totalSpent: 0,
@@ -107,6 +113,41 @@ export default function ProfileScreen() {
     }
   };
 
+  const handleLogout = async () => {
+    setLogoutLoading(true);
+    try {
+      await signOut();
+    } catch (requestError) {
+      Alert.alert("Logout Failed", requestError?.message || "Could not logout.");
+    } finally {
+      setLogoutLoading(false);
+    }
+  };
+
+  const executeDeleteAccount = async () => {
+    setDeleteLoading(true);
+    try {
+      await deleteAccount();
+      await clearSession();
+      Alert.alert("Account Deleted", "Your account and related data were deleted.");
+    } catch (requestError) {
+      Alert.alert("Delete Failed", requestError?.message || "Could not delete account.");
+    } finally {
+      setDeleteLoading(false);
+    }
+  };
+
+  const confirmDeleteAccount = () => {
+    Alert.alert(
+      "Delete Account",
+      "This will permanently delete your account and associated expense data. This action cannot be undone.",
+      [
+        { text: "Cancel", style: "cancel" },
+        { text: "Delete", style: "destructive", onPress: () => void executeDeleteAccount() },
+      ]
+    );
+  };
+
   if (loading) {
     return (
       <ScreenContainer>
@@ -144,85 +185,130 @@ export default function ProfileScreen() {
             <Text style={styles.userId}>User ID: {userId}</Text>
           </View>
 
-          <View style={styles.metricCard}>
-            <Text style={styles.metricLabel}>Lifetime Spend</Text>
-            <Text style={styles.metricValue}>
-              {CURRENCY_SYMBOL} {metrics.totalSpent.toFixed(2)}
-            </Text>
-          </View>
+          <View style={styles.menuCard}>
+            <Text style={styles.menuTitle}>Profile Menu</Text>
+            <Text style={styles.menuText}>Quick actions for account and app controls.</Text>
 
-          <View style={styles.metricRow}>
-            <View style={styles.smallMetricCard}>
-              <Text style={styles.metricLabel}>Transactions</Text>
-              <Text style={styles.smallMetricValue}>{metrics.transactionCount}</Text>
-            </View>
-            <View style={styles.smallMetricCard}>
-              <Text style={styles.metricLabel}>Avg Spend</Text>
-              <Text style={styles.smallMetricValue}>
-                {CURRENCY_SYMBOL} {metrics.avgSpend.toFixed(2)}
-              </Text>
-            </View>
-          </View>
+            <Pressable style={styles.menuButton} onPress={() => setAboutVisible(true)}>
+              <Text style={styles.menuButtonText}>About</Text>
+            </Pressable>
 
-          <View style={styles.budgetCard}>
-            <Text style={styles.budgetTitle}>Monthly Budget</Text>
-            <TextInput
-              value={budgetInput}
-              onChangeText={setBudgetInput}
-              keyboardType="decimal-pad"
-              style={styles.budgetInput}
-              placeholder="Enter monthly budget"
-              placeholderTextColor="#6D849F"
-            />
             <Pressable
-              style={[styles.saveBudgetButton, budgetLoading && styles.saveBudgetButtonDisabled]}
-              onPress={saveBudget}
-              disabled={budgetLoading}
+              style={styles.menuButton}
+              onPress={() => loadProfile(true)}
+              disabled={refreshing || loading}
             >
-              <Text style={styles.saveBudgetButtonText}>
-                {budgetLoading ? "Saving..." : "Save Budget"}
+              <Text style={styles.menuButtonText}>{refreshing ? "Refreshing..." : "Refresh Data"}</Text>
+            </Pressable>
+
+            <Pressable
+              style={[styles.menuButton, (logoutLoading || deleteLoading) && styles.menuButtonDisabled]}
+              onPress={handleLogout}
+              disabled={logoutLoading || deleteLoading}
+            >
+              <Text style={styles.menuButtonText}>{logoutLoading ? "Logging out..." : "Logout"}</Text>
+            </Pressable>
+
+            <Pressable
+              style={[styles.menuButton, styles.menuDangerButton, (deleteLoading || logoutLoading) && styles.menuButtonDisabled]}
+              onPress={confirmDeleteAccount}
+              disabled={deleteLoading || logoutLoading}
+            >
+              <Text style={styles.menuDangerText}>
+                {deleteLoading ? "Deleting Account..." : "Delete Account"}
               </Text>
             </Pressable>
-          </View>
-
-          <View style={styles.noteCard}>
-            <Text style={styles.noteTitle}>Pro Tip</Text>
-            <Text style={styles.noteText}>
-              Set a realistic monthly budget and review insights weekly. You will catch overspending early and improve
-              savings consistency.
-            </Text>
-          </View>
-
-          <View style={styles.settingsCard}>
-            <Text style={styles.settingsTitle}>Settings</Text>
-            <Text style={styles.settingsText}>
-              Use secure logout to return to the sign-in page.
-            </Text>
-            <Pressable style={styles.logoutButton} onPress={signOut}>
-              <Text style={styles.logoutText}>Logout</Text>
-            </Pressable>
-          </View>
-
-          <View style={styles.identityCard}>
-            <Text style={styles.identityTitle}>Account Identity</Text>
-            <View style={styles.identityRow}>
-              <View style={styles.identityAvatar}>
-                {user?.avatar_data_uri ? (
-                  <Image source={{ uri: user.avatar_data_uri }} style={styles.identityAvatarImage} />
-                ) : (
-                  <Text style={styles.identityAvatarText}>
-                    {(user?.display_name?.trim()?.[0] || "F").toUpperCase()}
-                  </Text>
-                )}
-              </View>
-              <View style={styles.identityMeta}>
-                <Text style={styles.identityName}>{user?.display_name || "FinSight User"}</Text>
-                <Text style={styles.identitySecondary}>{user?.email || user?.phone || userId}</Text>
-              </View>
-            </View>
           </View>
         </ScrollView>
       </AnimatedScreen>
+
+      <Modal
+        visible={aboutVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setAboutVisible(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalCard}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>About</Text>
+              <Pressable style={styles.modalCloseButton} onPress={() => setAboutVisible(false)}>
+                <Text style={styles.modalCloseText}>Close</Text>
+              </Pressable>
+            </View>
+
+            <ScrollView contentContainerStyle={styles.modalContent}>
+              <View style={styles.metricCard}>
+                <Text style={styles.metricLabel}>Lifetime Spend</Text>
+                <Text style={styles.metricValue}>
+                  {CURRENCY_SYMBOL} {metrics.totalSpent.toFixed(2)}
+                </Text>
+              </View>
+
+              <View style={styles.metricRow}>
+                <View style={styles.smallMetricCard}>
+                  <Text style={styles.metricLabel}>Transactions</Text>
+                  <Text style={styles.smallMetricValue}>{metrics.transactionCount}</Text>
+                </View>
+                <View style={styles.smallMetricCard}>
+                  <Text style={styles.metricLabel}>Avg Spend</Text>
+                  <Text style={styles.smallMetricValue}>
+                    {CURRENCY_SYMBOL} {metrics.avgSpend.toFixed(2)}
+                  </Text>
+                </View>
+              </View>
+
+              <View style={styles.budgetCard}>
+                <Text style={styles.budgetTitle}>Monthly Budget</Text>
+                <TextInput
+                  value={budgetInput}
+                  onChangeText={setBudgetInput}
+                  keyboardType="decimal-pad"
+                  style={styles.budgetInput}
+                  placeholder="Enter monthly budget"
+                  placeholderTextColor="#6D849F"
+                />
+                <Pressable
+                  style={[styles.saveBudgetButton, budgetLoading && styles.saveBudgetButtonDisabled]}
+                  onPress={saveBudget}
+                  disabled={budgetLoading}
+                >
+                  <Text style={styles.saveBudgetButtonText}>
+                    {budgetLoading ? "Saving..." : "Save Budget"}
+                  </Text>
+                </Pressable>
+              </View>
+
+              <View style={styles.noteCard}>
+                <Text style={styles.noteTitle}>Pro Tip</Text>
+                <Text style={styles.noteText}>
+                  Set a realistic monthly budget and review insights weekly. You will catch overspending early and improve
+                  savings consistency.
+                </Text>
+              </View>
+
+              <View style={styles.identityCard}>
+                <Text style={styles.identityTitle}>Account Identity</Text>
+                <View style={styles.identityRow}>
+                  <View style={styles.identityAvatar}>
+                    {user?.avatar_data_uri ? (
+                      <Image source={{ uri: user.avatar_data_uri }} style={styles.identityAvatarImage} />
+                    ) : (
+                      <Text style={styles.identityAvatarText}>
+                        {(user?.display_name?.trim()?.[0] || "F").toUpperCase()}
+                      </Text>
+                    )}
+                  </View>
+                  <View style={styles.identityMeta}>
+                    <Text style={styles.identityName}>{user?.display_name || "FinSight User"}</Text>
+                    <Text style={styles.identitySecondary}>{user?.email || user?.phone || userId}</Text>
+                  </View>
+                </View>
+              </View>
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
     </ScreenContainer>
   );
 }
@@ -349,6 +435,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: BORDER_COLOR,
     padding: 16,
+    marginBottom: 12,
   },
   noteTitle: {
     color: TEXT_PRIMARY,
@@ -360,7 +447,7 @@ const styles = StyleSheet.create({
     color: TEXT_SECONDARY,
     lineHeight: 20,
   },
-  settingsCard: {
+  menuCard: {
     marginTop: 12,
     backgroundColor: CARD_BACKGROUND,
     borderRadius: 14,
@@ -368,30 +455,42 @@ const styles = StyleSheet.create({
     borderColor: BORDER_COLOR,
     padding: 14,
   },
-  settingsTitle: {
+  menuTitle: {
     color: TEXT_PRIMARY,
     fontSize: 16,
     fontWeight: "700",
     marginBottom: 6,
   },
-  settingsText: {
+  menuText: {
     color: TEXT_SECONDARY,
     marginBottom: 10,
   },
-  logoutButton: {
+  menuButton: {
     borderRadius: 10,
     borderWidth: 1,
     borderColor: BORDER_COLOR,
     backgroundColor: CARD_BACKGROUND_SOFT,
     alignItems: "center",
     paddingVertical: 11,
+    marginBottom: 8,
   },
-  logoutText: {
+  menuButtonDisabled: {
+    opacity: 0.65,
+  },
+  menuButtonText: {
     color: TEXT_PRIMARY,
     fontWeight: "700",
   },
+  menuDangerButton: {
+    borderColor: DANGER,
+    backgroundColor: "rgba(255,107,107,0.12)",
+    marginBottom: 0,
+  },
+  menuDangerText: {
+    color: DANGER,
+    fontWeight: "700",
+  },
   identityCard: {
-    marginTop: 12,
     borderRadius: 14,
     borderWidth: 1,
     borderColor: BORDER_COLOR,
@@ -440,5 +539,51 @@ const styles = StyleSheet.create({
   },
   identitySecondary: {
     color: TEXT_SECONDARY,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(1,2,10,0.7)",
+    justifyContent: "center",
+    paddingHorizontal: 16,
+    paddingVertical: 18,
+  },
+  modalCard: {
+    maxHeight: "92%",
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: BORDER_COLOR,
+    backgroundColor: CARD_BACKGROUND,
+    overflow: "hidden",
+  },
+  modalHeader: {
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: BORDER_COLOR,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  modalTitle: {
+    color: TEXT_PRIMARY,
+    fontSize: 20,
+    fontWeight: "800",
+  },
+  modalCloseButton: {
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: BORDER_COLOR,
+    backgroundColor: CARD_BACKGROUND_SOFT,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  modalCloseText: {
+    color: TEXT_PRIMARY,
+    fontWeight: "700",
+    fontSize: 12,
+  },
+  modalContent: {
+    padding: 14,
+    paddingBottom: 20,
   },
 });

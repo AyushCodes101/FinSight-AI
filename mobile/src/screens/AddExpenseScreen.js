@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Alert,
   KeyboardAvoidingView,
@@ -10,11 +10,12 @@ import {
   TextInput,
   View,
 } from "react-native";
+import { useFocusEffect } from "@react-navigation/native";
 
 import AnimatedScreen from "../components/AnimatedScreen";
 import ScreenContainer from "../components/ScreenContainer";
 import { useAuth } from "../context/AuthContext";
-import { addExpense } from "../services/api";
+import { addExpense, getBudget, setBudget } from "../services/api";
 import {
   ACCENT,
   BORDER_COLOR,
@@ -51,12 +52,24 @@ export default function AddExpenseScreen({ navigation, route }) {
   const { user } = useAuth();
   const userId = user?.user_id || "demo_user_001";
 
+  const [salaryInput, setSalaryInput] = useState("");
   const [merchant, setMerchant] = useState("");
   const [amount, setAmount] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
   const predictedCategory = useMemo(() => getPredictedCategory(merchant), [merchant]);
+
+  const loadSavedSalary = useCallback(async () => {
+    try {
+      const budgetData = await getBudget(userId);
+      if (!budgetData) {
+        return;
+      }
+      setSalaryInput(String(Number(budgetData.monthly_limit || 0)));
+    } catch {
+    }
+  }, [userId]);
 
   useEffect(() => {
     const prefillMerchant = route?.params?.prefillMerchant;
@@ -70,13 +83,24 @@ export default function AddExpenseScreen({ navigation, route }) {
     }
   }, [route?.params?.prefillAmount, route?.params?.prefillMerchant]);
 
+  useFocusEffect(
+    useCallback(() => {
+      loadSavedSalary();
+    }, [loadSavedSalary])
+  );
+
   const resetForm = () => {
     setMerchant("");
     setAmount("");
   };
 
   const handleSubmit = async () => {
+    const parsedSalary = Number(salaryInput);
     const parsedAmount = Number(amount);
+    if (!parsedSalary || parsedSalary <= 0) {
+      setError("Enter your total monthly salary first.");
+      return;
+    }
     if (!merchant.trim()) {
       setError("Merchant name is required.");
       return;
@@ -90,13 +114,17 @@ export default function AddExpenseScreen({ navigation, route }) {
     setSubmitting(true);
 
     try {
+      await setBudget({
+        user_id: userId,
+        monthly_limit: parsedSalary,
+      });
       await addExpense({
         user_id: userId,
         amount: parsedAmount,
         merchant: merchant.trim(),
       });
       resetForm();
-      Alert.alert("Expense Added", "Expense saved with smart category tagging.", [
+      Alert.alert("Saved", "Salary and expense saved successfully.", [
         {
           text: "Back to Dashboard",
           onPress: () => navigation.navigate("Dashboard"),
@@ -121,10 +149,23 @@ export default function AddExpenseScreen({ navigation, route }) {
           behavior={Platform.OS === "ios" ? "padding" : undefined}
         >
           <ScrollView contentContainerStyle={styles.content}>
-            <Text style={styles.title}>Add a New Expense</Text>
-            <Text style={styles.subtitle}>Capture transactions quickly and let FinSight AI classify spend.</Text>
+            <Text style={styles.title}>Add Salary & Expense</Text>
+            <Text style={styles.subtitle}>
+              Set your monthly salary, then add expenses so insights can track spending and savings.
+            </Text>
 
             <View style={styles.formCard}>
+              <Text style={styles.label}>Total Monthly Salary ({CURRENCY_SYMBOL})</Text>
+              <TextInput
+                value={salaryInput}
+                onChangeText={setSalaryInput}
+                keyboardType="decimal-pad"
+                style={styles.input}
+                placeholder="e.g. 50000"
+                placeholderTextColor="#6D849F"
+                editable={!submitting}
+              />
+
               <Text style={styles.label}>Merchant</Text>
               <TextInput
                 value={merchant}

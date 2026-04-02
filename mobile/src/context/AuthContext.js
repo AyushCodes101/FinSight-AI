@@ -181,14 +181,18 @@ export function AuthProvider({ children }) {
     }
   };
 
+  const clearSession = useCallback(async () => {
+    await applySession("", null);
+    setOtpSession(null);
+  }, [applySession]);
+
   const signOut = async () => {
     try {
       if (token) {
         await logout();
       }
     } finally {
-      await applySession("", null);
-      setOtpSession(null);
+      await clearSession();
     }
   };
 
@@ -203,6 +207,7 @@ export function AuthProvider({ children }) {
     continueWithGoogle,
     refreshCurrentUser,
     signOut,
+    clearSession,
     clearOtpSession: () => setOtpSession(null),
     isAuthenticated: Boolean(token),
   };

@@ -7,6 +7,7 @@ from app.config.database import get_collection
 from app.models.auth import (
     AuthTokenResponse,
     AuthUserResponse,
+    DeleteAccountResponse,
     GoogleLoginRequest,
     LogoutRequest,
     RequestOtpRequest,
@@ -15,6 +16,7 @@ from app.models.auth import (
 )
 from app.services.auth_service import (
     AuthServiceError,
+    delete_account,
     get_user_from_token,
     login_with_google,
     logout_session,
@@ -189,4 +191,45 @@ def auth_me(authorization: str | None = Header(default=None)) -> AuthUserRespons
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Unable to fetch current user.",
+        ) from exc
+
+
+@router.post("/delete-account", response_model=DeleteAccountResponse)
+def auth_delete_account(
+    payload: LogoutRequest,
+    authorization: str | None = Header(default=None),
+) -> DeleteAccountResponse:
+    token = _extract_token(authorization, payload.access_token)
+    if not token:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Access token required for account deletion.",
+        )
+
+    users_collection = get_collection("users")
+    sessions_collection = get_collection("sessions")
+    expenses_collection = get_collection("expenses")
+    budgets_collection = get_collection("budgets")
+    otp_collection = get_collection("auth_otps")
+
+    try:
+        result = delete_account(
+            users_collection=users_collection,
+            sessions_collection=sessions_collection,
+            expenses_collection=expenses_collection,
+            budgets_collection=budgets_collection,
+            otp_collection=otp_collection,
+            access_token=token,
+        )
+        return DeleteAccountResponse(**result)
+    except AuthServiceError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(exc),
+        ) from exc
+    except PyMongoError as exc:
+        logger.exception("Account deletion failed.")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Unable to delete account.",
         ) from exc

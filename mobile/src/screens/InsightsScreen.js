@@ -15,7 +15,7 @@ import InsightCard from "../components/InsightCard";
 import LoadingState from "../components/LoadingState";
 import ScreenContainer from "../components/ScreenContainer";
 import { useAuth } from "../context/AuthContext";
-import { getInsights } from "../services/api";
+import { getBudget, getInsights } from "../services/api";
 import {
   ACCENT,
   BORDER_COLOR,
@@ -45,6 +45,7 @@ export default function InsightsScreen() {
   const userId = user?.user_id || "demo_user_001";
 
   const [insights, setInsights] = useState(null);
+  const [monthlySalary, setMonthlySalary] = useState(0);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
@@ -58,8 +59,12 @@ export default function InsightsScreen() {
     setError("");
 
     try {
-      const data = await getInsights(userId);
-      setInsights(data);
+      const [insightData, budgetData] = await Promise.all([
+        getInsights(userId),
+        getBudget(userId),
+      ]);
+      setInsights(insightData);
+      setMonthlySalary(Number(budgetData?.monthly_limit || 0));
     } catch (requestError) {
       setError(requestError.message || "Unable to load insights.");
     } finally {
@@ -75,6 +80,9 @@ export default function InsightsScreen() {
   );
 
   const overspendingTone = useMemo(() => getOverspendingTone(insights), [insights]);
+  const thisMonthSpent = Number(insights?.monthly_spent || 0);
+  const thisMonthSavings = monthlySalary - thisMonthSpent;
+  const savingsColor = thisMonthSavings >= 0 ? SUCCESS : DANGER;
 
   if (loading) {
     return (
@@ -118,6 +126,28 @@ export default function InsightsScreen() {
                   {CURRENCY_SYMBOL} {Number(insights?.monthly_spent || 0).toFixed(2)}
                 </Text>
               </View>
+            </View>
+          </InsightCard>
+
+          <InsightCard title="Spending vs Savings">
+            <View style={styles.salaryRow}>
+              <Text style={styles.rowLabel}>Total Salary</Text>
+              <Text style={styles.rowValue}>
+                {CURRENCY_SYMBOL} {monthlySalary.toFixed(2)}
+              </Text>
+            </View>
+            <View style={styles.salaryRow}>
+              <Text style={styles.rowLabel}>Spent This Month</Text>
+              <Text style={styles.rowValue}>
+                {CURRENCY_SYMBOL} {thisMonthSpent.toFixed(2)}
+              </Text>
+            </View>
+            <View style={[styles.salaryRow, styles.salaryRowLast]}>
+              <Text style={styles.rowLabel}>Savings This Month</Text>
+              <Text style={[styles.rowValue, { color: savingsColor }]}>
+                {CURRENCY_SYMBOL} {Math.abs(thisMonthSavings).toFixed(2)}
+                {thisMonthSavings < 0 ? " (Over by)" : ""}
+              </Text>
             </View>
           </InsightCard>
 
@@ -185,7 +215,7 @@ export default function InsightsScreen() {
             ) : null}
           </InsightCard>
 
-          <InsightCard title="AI Summary">
+          <InsightCard title="Summary">
             <Text style={styles.bodyText}>
               {insights?.ai_summary || "No AI summary generated yet."}
             </Text>
@@ -254,6 +284,18 @@ const styles = StyleSheet.create({
     color: TEXT_PRIMARY,
     fontSize: 18,
     fontWeight: "800",
+  },
+  salaryRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingVertical: 8,
+    borderBottomColor: BORDER_COLOR,
+    borderBottomWidth: 1,
+  },
+  salaryRowLast: {
+    borderBottomWidth: 0,
+    paddingBottom: 2,
   },
   statusRow: {
     flexDirection: "row",

@@ -399,3 +399,63 @@ def get_user_from_token(
     if not user_document:
         raise AuthServiceError("Authenticated user not found.")
     return _user_public_shape(user_document)
+
+
+def _extract_identifier_from_user_id(user_id: str) -> str | None:
+    for prefix in ("email:", "phone:", "google:"):
+        if user_id.startswith(prefix):
+            return user_id.split(":", 1)[1]
+    return None
+
+
+def delete_account(
+    *,
+    users_collection: Collection,
+    sessions_collection: Collection,
+    expenses_collection: Collection,
+    budgets_collection: Collection,
+    otp_collection: Collection,
+    access_token: str,
+) -> dict[str, Any]:
+    if not access_token:
+        raise AuthServiceError("Access token is required for account deletion.")
+
+    now = datetime.now(UTC)
+    session = sessions_collection.find_one(
+        {"access_token": access_token, "revoked": {"$ne": True}}
+    )
+    if not session:
+        raise AuthServiceError("Invalid session token.")
+
+    user_id = str(session.get("user_id", "")).strip()
+    if not user_id:
+        raise AuthServiceError("Session does not contain a valid user id.")
+
+    user_document = users_collection.find_one({"user_id": user_id})
+    if not user_document:
+        raise AuthServiceError("Authenticated user not found.")
+
+    expense_result = expenses_collection.delete_many({"user_id": user_id})
+    budget_result = budgets_collection.delete_many({"user_id": user_id})
+    user_result = users_collection.delete_one({"user_id": user_id})
+    if user_result.deleted_count == 0:
+        raise AuthServiceError("Account was not deleted. Please try again.")
+
+    identifier = _extract_identifier_from_user_id(user_id)
+    otp_query: dict[str, Any] = {"_id": {"$exists": False}}
+    if identifier:
+        otp_query = {"identifier": identifier}
+    otp_result = otp_collection.delete_many(otp_query)
+
+    sessions_collection.update_many(
+        {"user_id": user_id},
+        {"$set": {"revoked": True, "revoked_at": now, "deleted_with_account": True}},
+    )
+
+    return {
+        "message": "Account deleted successfully.",
+        "user_id": user_id,
+        "deleted_expense_count": int(expense_result.deleted_count),
+        "deleted_budget_count": int(budget_result.deleted_count),
+        "deleted_otp_count": int(otp_result.deleted_count),
+    }

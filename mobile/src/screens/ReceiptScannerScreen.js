@@ -4,6 +4,7 @@ import React, { useMemo, useState } from "react";
 import {
   Alert,
   Image,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -82,6 +83,7 @@ export default function ReceiptScannerScreen({ navigation }) {
         mediaTypes: ImagePicker.MediaTypeOptions.Images,
         quality: 0.8,
         allowsEditing: true,
+        ...(mode === "gallery" && Platform.OS === "android" ? { legacy: true } : {}),
       });
 
       if (result.canceled || !result.assets?.length) {

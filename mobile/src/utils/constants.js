@@ -1,36 +1,97 @@
 import Constants from "expo-constants";
-import { Platform } from "react-native";
+import { NativeModules, Platform } from "react-native";
 
-const getExpoHost = () => {
-  const hostUri = Constants.expoConfig?.hostUri;
-  if (hostUri) {
-    return hostUri.split(":")[0];
+const stripTrailingSlashes = (value = "") => value.replace(/\/+$/, "");
+const asTrimmedString = (value) => (typeof value === "string" ? value.trim() : "");
+const API_PORT = asTrimmedString(process.env.EXPO_PUBLIC_API_PORT) || "8000";
+
+const extractHost = (value = "") => {
+  const trimmed = value.trim();
+  if (!trimmed) {
+    return "";
   }
 
-  const debuggerHost = Constants.manifest2?.extra?.expoGo?.debuggerHost;
-  if (debuggerHost) {
-    return debuggerHost.split(":")[0];
+  try {
+    if (trimmed.includes("://")) {
+      return new URL(trimmed).hostname;
+    }
+  } catch {
   }
 
-  return "";
+  return trimmed.split("/")[0].split(":")[0];
+};
+
+const isPrivateIpv4Host = (host) => {
+  const matched = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (!matched) {
+    return false;
+  }
+
+  const octets = matched.slice(1).map(Number);
+  if (octets.some((octet) => Number.isNaN(octet) || octet < 0 || octet > 255)) {
+    return false;
+  }
+
+  return (
+    octets[0] === 10
+    || (octets[0] === 172 && octets[1] >= 16 && octets[1] <= 31)
+    || (octets[0] === 192 && octets[1] === 168)
+  );
+};
+
+const isLikelyLocalBackendHost = (host) =>
+  host === "localhost" || host === "127.0.0.1" || host.endsWith(".local") || isPrivateIpv4Host(host);
+
+const getExpoHosts = () => {
+  const sourceCodeScriptUrl = NativeModules?.SourceCode?.scriptURL;
+  const hostCandidates = [
+    Constants.expoGoConfig?.debuggerHost,
+    Constants.expoGoConfig?.hostUri,
+    Constants.manifest?.debuggerHost,
+    Constants.manifest?.hostUri,
+    Constants.manifest2?.extra?.expoGo?.debuggerHost,
+    Constants.manifest2?.extra?.expoClient?.hostUri,
+    Constants.expoConfig?.extra?.expoGo?.debuggerHost,
+    Constants.expoConfig?.extra?.expoClient?.hostUri,
+    Constants.expoConfig?.hostUri,
+    Constants.linkingUri,
+    sourceCodeScriptUrl,
+  ]
+    .map((host) => extractHost(asTrimmedString(host)))
+    .filter((host) => isLikelyLocalBackendHost(host));
+
+  return [...new Set(hostCandidates)];
 };
 
 export const APP_NAME = "FinSight AI";
 export const DEFAULT_USER_ID = process.env.EXPO_PUBLIC_DEFAULT_USER_ID || "demo_user_001";
 export const CURRENCY_SYMBOL = "Rs";
-const expoHost = getExpoHost();
-const customBaseUrl = process.env.EXPO_PUBLIC_API_BASE_URL?.trim();
+const expoHosts = getExpoHosts();
+const isAndroidEmulator = Platform.OS === "android" && !Constants.isDevice;
+const appConfigBaseUrl = asTrimmedString(Constants.expoConfig?.extra?.apiBaseUrl);
+const customBaseUrl = stripTrailingSlashes(asTrimmedString(process.env.EXPO_PUBLIC_API_BASE_URL) || appConfigBaseUrl);
+const expoBaseUrls = expoHosts.map((host) => `http://${host}:${API_PORT}`);
+const emulatorCandidates = isAndroidEmulator
+  ? [
+      `http://127.0.0.1:${API_PORT}`,
+      `http://localhost:${API_PORT}`,
+      `http://10.0.2.2:${API_PORT}`,
+      `http://10.0.3.2:${API_PORT}`,
+    ]
+  : [];
+const defaultCandidates = [
+  ...emulatorCandidates,
+  ...(Platform.OS === "android" ? [`http://10.0.2.2:${API_PORT}`, `http://10.0.3.2:${API_PORT}`] : []),
+  ...expoBaseUrls,
+  `http://127.0.0.1:${API_PORT}`,
+  `http://localhost:${API_PORT}`,
+];
 
 const candidates = customBaseUrl
-  ? [customBaseUrl]
-  : [
-      ...(Platform.OS === "android" ? ["http://10.0.2.2:8000"] : []),
-      ...(expoHost ? [`http://${expoHost}:8000`] : []),
-      "http://127.0.0.1:8000",
-      "http://localhost:8000",
-    ];
+  ? [customBaseUrl, ...defaultCandidates]
+  : defaultCandidates;
 
-export const API_BASE_URL_CANDIDATES = [...new Set(candidates)];
+export const API_BASE_URL_CANDIDATES = [...new Set(candidates.map((url) => stripTrailingSlashes(url)))];
 export const API_BASE_URL = API_BASE_URL_CANDIDATES[0];
 
 export const SCREEN_BACKGROUND = "#08070F";

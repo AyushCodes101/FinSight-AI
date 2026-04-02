@@ -302,7 +302,7 @@ export default function DashboardScreen({ navigation }) {
           <ChartComponent data={chartData} />
 
           <View style={styles.aiCard}>
-            <Text style={styles.aiTitle}>LLM AI Summary</Text>
+            <Text style={styles.aiTitle}>Summary</Text>
             <Text style={styles.aiSummary}>
               {insights?.ai_summary || "No AI summary generated yet."}
             </Text>

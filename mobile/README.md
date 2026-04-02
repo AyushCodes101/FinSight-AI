@@ -16,6 +16,56 @@ This is an [Expo](https://expo.dev) project created with [`create-expo-app`](htt
    npx expo start
    ```
 
+## Backend On A Physical Device
+
+When you open the app on a real iPhone/Android device, `localhost` points to the phone, not your computer.
+
+1. Start the backend from the `backend` folder (it should bind to `0.0.0.0:8000`).
+2. Find your computer LAN IP (`ipconfig` on Windows), for example `192.168.1.23`.
+3. Create `mobile/.env.local` with:
+
+   ```bash
+   EXPO_PUBLIC_API_BASE_URL=http://192.168.1.23:8000
+   ```
+
+4. Restart Expo so the env var is picked up:
+
+   ```bash
+   npx expo start --clear
+   ```
+
+If you run `npx expo start --tunnel`, that only tunnels the Expo bundler. Your backend still needs a reachable URL (LAN IP or its own public tunnel).
+
+### Android Emulator Quick Fix
+
+If API calls fail in Android emulator:
+
+1. Start backend on port `8000`.
+2. Ensure `mobile/app.json` has:
+
+   ```json
+   "android": {
+     "usesCleartextTraffic": true
+   }
+   ```
+
+3. If you are using a development build, rebuild/reinstall after config changes.
+4. Run:
+
+   ```bash
+   adb reverse tcp:8000 tcp:8000
+   ```
+
+5. Set `mobile/.env.local`:
+
+   ```bash
+   EXPO_PUBLIC_API_BASE_URL=http://127.0.0.1:8000
+   ```
+
+6. Restart Expo (`npx expo start --clear`).
+
+Fallback emulator URLs: `http://10.0.2.2:8000` (Android Studio) or `http://10.0.3.2:8000` (Genymotion).
+
 In the output, you'll find options to open the app in a
 
 - [development build](https://docs.expo.dev/develop/development-builds/introduction/)
